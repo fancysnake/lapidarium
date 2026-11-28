@@ -1,0 +1,19 @@
+---
+name: Python environment
+description: Install the mise tools and the cached Poetry virtualenv.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-${{ hashFiles('poetry.lock', 'mise.toml') }}
+        restore-keys: |
+          venv-${{ runner.os }}-
+    - uses: ./.github/actions/toolchain
+    - name: Drop stale virtualenv
+      run: .venv/bin/python --version || rm -rf .venv
+      shell: bash
+    - run: mise exec -- poetry install
+      shell: bash

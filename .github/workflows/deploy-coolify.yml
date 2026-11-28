@@ -46,7 +46,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2
+      - uses: ./.github/actions/toolchain
         with:
           install_args: github:dmno-dev/varlock
 
@@ -87,8 +87,10 @@ jobs:
           MAILCHIMP_API_KEY: ${{ secrets.MAILCHIMP_API_KEY }}
         run: |
           set -euo pipefail
-          # The real binary, not the mise shim: a shim runs with mise.toml's
-          # [env], which would fill every key unset above with its dev value.
+          # mise.toml's [env] holds development values. In this step it would
+          # fill every key unset above, and production would receive them. Two
+          # guards: the toolchain action sets `env: false`, and this runs the
+          # real binary, because a mise shim loads [env] itself.
           varlock="$(mise which varlock)"
           # varlock resolves env/schema.env against the process env above and
           # exits non-zero if a @required var is missing or malformed; the

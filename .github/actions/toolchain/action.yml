@@ -1,21 +1,18 @@
 ---
 name: Toolchain
-description: Install the mise toolchain and restore the cached Poetry virtualenv.
+description: Install the mise tools.
+
+inputs:
+  install_args:
+    description: Arguments for `mise install`, such as one tool name. Empty installs every tool.
+    default: ''
 
 runs:
   using: composite
   steps:
-    - uses: actions/cache@v4
+    - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
       with:
-        path: .venv
-        key: venv-${{ runner.os }}-${{ hashFiles('poetry.lock', 'mise.toml') }}
-        restore-keys: |
-          venv-${{ runner.os }}-
-    - uses: jdx/mise-action@v2
-    - run: mise install
-      shell: bash
-    - name: Drop stale virtualenv
-      run: .venv/bin/python --version || rm -rf .venv
-      shell: bash
-    - run: mise exec -- poetry install
-      shell: bash
+        install_args: ${{ inputs.install_args }}
+        # Later steps get only the env they declare: mise.toml's [env] holds
+        # development values.
+        env: false
