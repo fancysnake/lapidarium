@@ -5,6 +5,7 @@ from http import HTTPStatus
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from lapidarium.links.db.django.models import MediaAsset
 from lapidarium.specs import PANEL_PAGE_SIZE
@@ -28,8 +29,7 @@ def staff_fixture(browser):
 
 def _upload(client, name="cover.png", *, alt="A moose"):
     return client.post(
-        "/panel/media/",
-        {"file": SimpleUploadedFile(name, _PNG), "alt": alt, "upload": ""},
+        "/panel/media/", {"file": SimpleUploadedFile(name, _PNG), "alt": alt}
     )
 
 
@@ -48,7 +48,6 @@ def test_the_media_page_of_a_site_without_files_says_so(staff):
     assert (files.rows, files.page, files.pages, files.total) == ((), 1, 1, 0)
     assert not response.context["saved"]
     assert not response.context["upload"].is_bound
-    assert not response.context["alt"].is_bound
     assert "No file yet." in response.text
     assert 'aria-current="page">Media</a>' in response.text
 
@@ -69,6 +68,9 @@ def test_the_media_page_lists_the_newest_file_first(staff):
     assert '<span class="media-thumb">PDF</span>' in response.text
     assert f'href="{rules.file.url}">rules.pdf</a>' in response.text
     assert 'value="A moose"' in response.text
+    assert 'action="/panel/media/alt/"' in response.text
+    assert '<input type="hidden" name="page" value="1">' in response.text
+    assert 'maxlength="510"' in response.text
 
 
 def test_an_upload_stores_the_file_and_returns_to_the_first_page(staff):
@@ -87,11 +89,10 @@ def test_an_upload_stores_the_file_and_returns_to_the_first_page(staff):
 
 
 def test_an_upload_without_a_file_keeps_the_form(staff):
-    response = staff.post("/panel/media/", {"alt": "A moose", "upload": ""})
+    response = staff.post("/panel/media/", {"alt": "A moose"})
 
     assert response.status_code == HTTPStatus.OK
     assert response.context["upload"].errors == {"file": ["This field is required."]}
-    assert not response.context["alt"].is_bound
     assert not MediaAsset.objects.exists()
 
 
@@ -99,7 +100,9 @@ def test_a_row_saves_its_alt_text_and_returns_to_its_page(staff):
     _upload(staff, alt="")
     path = MediaAsset.objects.get().file.name
 
-    response = staff.post("/panel/media/?page=1", {"path": path, "alt": "A moose"})
+    response = staff.post(
+        "/panel/media/alt/", {"path": path, "alt": "A moose", "page": "1"}
+    )
 
     assert response.status_code == HTTPStatus.FOUND
     assert response["Location"] == "/panel/media/?page=1&saved=alt"
@@ -109,24 +112,51 @@ def test_a_row_saves_its_alt_text_and_returns_to_its_page(staff):
     assert "The alt text is saved." in saved.text
 
 
-def test_alt_text_too_long_to_store_is_refused(staff):
+@pytest.mark.parametrize(
+    "change", ({"alt": "a" * 511}, {"path": ""}, {"page": "0"}, {"page": "x"})
+)
+def test_a_row_the_page_could_not_have_sent_is_refused(staff, change):
     _upload(staff)
     path = MediaAsset.objects.get().file.name
 
-    response = staff.post("/panel/media/", {"path": path, "alt": "a" * 511})
+    response = staff.post(
+        "/panel/media/alt/", {"path": path, "alt": "New", "page": "1"} | change
+    )
 
-    assert response.status_code == HTTPStatus.OK
-    assert response.context["alt"].errors == {
-        "alt": ["Ensure this value has at most 510 characters (it has 511)."]
-    }
-    assert "at most 510 characters" in response.text
+    assert response.status_code == HTTPStatus.BAD_REQUEST
     assert MediaAsset.objects.get().alt == "A moose"
 
 
 def test_a_file_that_is_gone_has_no_alt_text_to_save(staff):
-    response = staff.post("/panel/media/", {"path": "assets/gone.png", "alt": "x"})
+    response = staff.post(
+        "/panel/media/alt/", {"path": "assets/gone.png", "alt": "x", "page": "1"}
+    )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_saving_alt_text_is_for_staff(browser):
+    response = browser.post("/panel/media/alt/")
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"].startswith("/admin/login/")
+
+
+def test_alt_text_is_saved_by_post_only(staff):
+    response = staff.get("/panel/media/alt/")
+
+    assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
+
+
+def test_files_stored_in_the_same_instant_list_the_last_stored_first(staff):
+    MediaAsset.objects.bulk_create(
+        MediaAsset(file=f"assets/{name}.png") for name in ("first", "second")
+    )
+    MediaAsset.objects.update(created_at=timezone.now())
+
+    rows = staff.get("/panel/media/").context["files"].rows
+
+    assert [row.path for row in rows] == ["assets/second.png", "assets/first.png"]
 
 
 def test_the_media_page_comes_a_page_at_a_time(staff):

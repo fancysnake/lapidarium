@@ -180,6 +180,7 @@ FIELD_DEFAULTS: Mapping[str, SettingDefault] = {
 # The longest name and the longest line the store keeps.
 SHORT_LENGTH = 100
 LONG_LENGTH = 255
+ALT_LENGTH = LONG_LENGTH * 2
 SUMMARY_MAX_LENGTH = 200
 
 
@@ -587,7 +588,7 @@ class MediaAssetRepositoryProtocol(Protocol):
     def list_all(self) -> list[MediaAssetDTO]:
         """Return every asset, newest first."""
 
-    def add(self, data: UploadData) -> MediaAssetDTO:
+    def add(self, data: UploadData) -> None:
         """Store the file under a new path and create its row."""
 
     def set_alt(self, path: str, alt: str) -> None:

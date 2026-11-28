@@ -4,6 +4,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from lapidarium.pacts.content import (
+    ALT_LENGTH,
     LONG_LENGTH,
     PLAIN_FIELD_KINDS,
     SHORT_LENGTH,
@@ -33,8 +34,6 @@ _MESSAGE_MAX_LENGTH = 5000
 # The longest address the profile column stores.
 _EMAIL_MAX_LENGTH = 254
 _NAME_MAX_LENGTH = 100
-# The longest alt text the media column stores.
-_ALT_MAX_LENGTH = LONG_LENGTH * 2
 _PART_CHOICES = enum_choices(PartKind)
 _FIELD = "field_"
 _KIND = "kind_"
@@ -319,7 +318,7 @@ class UploadForm(forms.Form):
     file = forms.FileField(label=_("File"))
     alt = forms.CharField(
         label=_("Alt text"),
-        max_length=_ALT_MAX_LENGTH,
+        max_length=ALT_LENGTH,
         required=False,
         help_text=_("Required for images; for memes, transcribe the text."),
         widget=_text(),
@@ -334,6 +333,5 @@ class AltForm(forms.Form):
     """The alt text of the file at `path`, as one row of the media list posts it."""
 
     path = forms.CharField(label=_("File"))
-    alt = forms.CharField(
-        label=_("Alt text"), max_length=_ALT_MAX_LENGTH, required=False
-    )
+    alt = forms.CharField(label=_("Alt text"), max_length=ALT_LENGTH, required=False)
+    page = forms.IntegerField(min_value=1)

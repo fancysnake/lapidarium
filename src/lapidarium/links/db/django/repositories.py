@@ -455,16 +455,12 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
 
     @override
     def list_all(self) -> list[MediaAssetDTO]:
-        # Files stored in the same instant, as an import does, keep one order.
-        assets = MediaAsset.objects.order_by("-created_at", "-pk")
-        return [asset_dto(asset) for asset in assets]
+        return [asset_dto(asset) for asset in MediaAsset.objects.all()]
 
     @override
-    def add(self, data: UploadData) -> MediaAssetDTO:
-        return asset_dto(
-            MediaAsset.objects.create(
-                file=File(data["content"], name=data["name"]), alt=data["alt"]
-            )
+    def add(self, data: UploadData) -> None:
+        MediaAsset.objects.create(
+            file=File(data["content"], name=data["name"]), alt=data["alt"]
         )
 
     @override

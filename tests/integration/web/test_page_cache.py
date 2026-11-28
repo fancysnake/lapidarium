@@ -48,7 +48,8 @@ def test_alt_text_saved_in_the_panel_reaches_the_cached_pages(cached_site):
         get_user_model().objects.create_user("helper", password="pw", is_staff=True)
     )
     cached_site.post(
-        "/panel/media/", {"path": entry.cover.file.name, "alt": "New words"}
+        "/panel/media/alt/",
+        {"path": entry.cover.file.name, "alt": "New words", "page": "1"},
     )
     cached_site.logout()
 

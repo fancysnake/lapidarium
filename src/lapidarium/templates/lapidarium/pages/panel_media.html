@@ -26,12 +26,9 @@
         {% include "lapidarium/components/form-field.html" %}
       {% endfor %}
       <div class="panel-form__actions">
-        <button class="btn btn--primary" type="submit" name="upload">{% translate "Upload the file" %}</button>
+        <button class="btn btn--primary" type="submit">{% translate "Upload the file" %}</button>
       </div>
     </form>
-    {% for field in alt %}
-      {% include "lapidarium/components/form-errors.html" with errors=field.errors %}
-    {% endfor %}
     {% if files.rows %}
       <div class="panel-table">
         <table>
@@ -56,8 +53,11 @@
                   <a class="panel-list__title" href="{{ row.url }}">{{ row.path|file_name }}</a>
                 </td>
                 <td>
-                  <form class="media-alt" method="post">
+                  <form class="media-alt"
+                        method="post"
+                        action="{% url 'panel_media_alt' %}">
                     {% csrf_token %}
+                    <input type="hidden" name="page" value="{{ files.page }}">
                     <input type="hidden" name="path" value="{{ row.path }}">
                     <label class="visually-hidden" for="alt-{{ forloop.counter }}">
                       {% blocktranslate with name=row.path|file_name trimmed %}
@@ -69,7 +69,7 @@
                            type="text"
                            name="alt"
                            value="{{ row.alt }}"
-                           maxlength="{{ alt.fields.alt.max_length }}">
+                           maxlength="{{ upload.fields.alt.max_length }}">
                     <button class="btn" type="submit">{% translate "Save" %}</button>
                   </form>
                 </td>

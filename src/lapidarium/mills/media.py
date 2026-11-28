@@ -24,6 +24,8 @@ class MediaService(MediaServiceProtocol):
 
     @override
     def files(self, *, page: int) -> MediaListDTO:
+        # shortcut: loads every file to show one page; count and slice in the
+        # database when the library grows.
         assets = self._assets.list_all()
         shown, pages = page_of(assets, page=page, size=PANEL_PAGE_SIZE, label="media")
         return MediaListDTO(

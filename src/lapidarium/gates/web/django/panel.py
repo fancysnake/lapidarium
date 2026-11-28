@@ -1,9 +1,9 @@
 from typing import TYPE_CHECKING
 
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from lapidarium.gates.web.django.forms import (
     AltForm,
@@ -191,38 +191,17 @@ def panel_site(request: RootRequest) -> HttpResponse:
     )
 
 
-def _change_media(
-    request: RootRequest, *, upload: UploadForm, alt: AltForm
-) -> str | None:
-    """Apply the form that was posted; return where to go next, if it was valid."""
-    media = request.services.content.media
-    if upload.is_valid():
-        media.upload(upload.to_data())
-        return reverse("panel_media") + "?saved=file"
-    if not alt.is_valid():
-        return None
-    try:
-        media.describe(**alt.cleaned_data)
-    except NotFoundError as exc:
-        raise Http404 from exc
-    query = request.GET.copy()
-    query["saved"] = "alt"
-    return f"{request.path}?{query.urlencode()}"
-
-
 @staff_member_required
 @require_http_methods(["GET", "POST"])
 def panel_media(request: RootRequest) -> HttpResponse:
-    """Two forms: "Upload" adds a file, a row's "Save" changes its alt text."""
-    uploading = "upload" in request.POST
-    upload = UploadForm(*((request.POST, request.FILES) if uploading else ()))
-    alt = AltForm(request.POST if request.POST and not uploading else None)
-    if target := _change_media(request, upload=upload, alt=alt):
-        return HttpResponseRedirect(target)
+    """List the files; a post uploads one."""
+    media = request.services.content.media
+    upload = UploadForm(request.POST or None, request.FILES or None)
+    if upload.is_valid():
+        media.upload(upload.to_data())
+        return HttpResponseRedirect(reverse("panel_media") + "?saved=file")
     try:
-        files = request.services.content.media.files(
-            page=int(request.GET.get("page", "1"))
-        )
+        files = media.files(page=int(request.GET.get("page", "1")))
     except (ValueError, NotFoundError) as exc:
         raise Http404 from exc
     return render_page(
@@ -230,6 +209,22 @@ def panel_media(request: RootRequest) -> HttpResponse:
         "lapidarium/pages/panel_media.html",
         files=files,
         upload=upload,
-        alt=alt,
         saved=request.GET.get("saved", ""),
+    )
+
+
+@staff_member_required
+@require_POST
+def panel_media_alt(request: RootRequest) -> HttpResponse:
+    """Change one file's alt text, then return to the list page of its row."""
+    form = AltForm(request.POST)
+    if not form.is_valid():
+        return HttpResponseBadRequest()
+    data = form.cleaned_data
+    try:
+        request.services.content.media.describe(data["path"], data["alt"])
+    except NotFoundError as exc:
+        raise Http404 from exc
+    return HttpResponseRedirect(
+        f"{reverse('panel_media')}?page={data['page']}&saved=alt"
     )
