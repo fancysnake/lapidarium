@@ -4,6 +4,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from lapidarium.pacts.content import (
+    ALT_LENGTH,
     LONG_LENGTH,
     PLAIN_FIELD_KINDS,
     SHORT_LENGTH,
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from django.http import QueryDict
     from django.utils.functional import _StrOrPromise
 
-    from lapidarium.pacts.content import EntryTypeDTO, SettingDefault
+    from lapidarium.pacts.content import EntryTypeDTO, SettingDefault, UploadData
     from lapidarium.pacts.purposes import (
         NewTypeData,
         PurposeDTO,
@@ -311,3 +312,26 @@ class ChangeTypeForm(_TypeForm):
             "removed": [key for key, *_, remove in rows if data[remove.name]],
             "added": {"label": label, "kind": kind} if label else None,
         }
+
+
+class UploadForm(forms.Form):
+    file = forms.FileField(label=_("File"))
+    alt = forms.CharField(
+        label=_("Alt text"),
+        max_length=ALT_LENGTH,
+        required=False,
+        help_text=_("Required for images; for memes, transcribe the text."),
+        widget=_text(),
+    )
+
+    def to_data(self) -> UploadData:
+        file = self.cleaned_data["file"]
+        return {"name": file.name, "content": file, "alt": self.cleaned_data["alt"]}
+
+
+class AltForm(forms.Form):
+    """The alt text of the file at `path`, as one row of the media list posts it."""
+
+    path = forms.CharField(label=_("File"))
+    alt = forms.CharField(label=_("Alt text"), max_length=ALT_LENGTH, required=False)
+    page = forms.IntegerField(min_value=1)

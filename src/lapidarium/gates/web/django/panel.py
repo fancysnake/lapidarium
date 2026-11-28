@@ -1,11 +1,17 @@
 from typing import TYPE_CHECKING
 
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
-from lapidarium.gates.web.django.forms import ChangeTypeForm, NewTypeForm, ProfileForm
+from lapidarium.gates.web.django.forms import (
+    AltForm,
+    ChangeTypeForm,
+    NewTypeForm,
+    ProfileForm,
+    UploadForm,
+)
 from lapidarium.gates.web.django.rendering import RootRequest, render_page
 from lapidarium.pacts.content import EntryStatus, NotFoundError
 from lapidarium.pacts.purposes import (
@@ -182,4 +188,43 @@ def panel_site(request: RootRequest) -> HttpResponse:
         "lapidarium/pages/panel_site.html",
         form=form,
         saved="saved" in request.GET,
+    )
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def panel_media(request: RootRequest) -> HttpResponse:
+    """List the files; a post uploads one."""
+    media = request.services.content.media
+    upload = UploadForm(request.POST or None, request.FILES or None)
+    if upload.is_valid():
+        media.upload(upload.to_data())
+        return HttpResponseRedirect(reverse("panel_media") + "?saved=file")
+    try:
+        files = media.files(page=int(request.GET.get("page", "1")))
+    except (ValueError, NotFoundError) as exc:
+        raise Http404 from exc
+    return render_page(
+        request,
+        "lapidarium/pages/panel_media.html",
+        files=files,
+        upload=upload,
+        saved=request.GET.get("saved", ""),
+    )
+
+
+@staff_member_required
+@require_POST
+def panel_media_alt(request: RootRequest) -> HttpResponse:
+    """Change one file's alt text, then return to the list page of its row."""
+    form = AltForm(request.POST)
+    if not form.is_valid():
+        return HttpResponseBadRequest()
+    data = form.cleaned_data
+    try:
+        request.services.content.media.describe(data["path"], data["alt"])
+    except NotFoundError as exc:
+        raise Http404 from exc
+    return HttpResponseRedirect(
+        f"{reverse('panel_media')}?page={data['page']}&saved=alt"
     )
