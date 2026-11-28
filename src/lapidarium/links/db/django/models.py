@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from lapidarium.pacts.content import (
+    ALT_LENGTH,
     DEFAULT_PARTS,
     FIELD_DEFAULTS,
     LONG_LENGTH,
@@ -38,14 +39,15 @@ class MediaAsset(models.Model):
     file = models.FileField(_("file"), upload_to="assets/%Y/%m/", unique=True)
     alt = models.CharField(
         _("alt text"),
-        max_length=LONG_LENGTH * 2,
+        max_length=ALT_LENGTH,
         blank=True,
         help_text=_("Required for images; for memes, transcribe the text."),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering: ClassVar = ["-created_at"]
+        # `-pk` orders files stored in the same instant, as an import does.
+        ordering: ClassVar = ["-created_at", "-pk"]
         verbose_name = _("media asset")
         verbose_name_plural = _("media assets")
 
