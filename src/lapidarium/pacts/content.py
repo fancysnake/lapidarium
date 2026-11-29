@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING, Protocol, TypedDict
 from pydantic import BaseModel, ConfigDict
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
     from pathlib import Path
     from typing import IO
 
+    from lapidarium.pacts.media import MediaFileDTO
     from lapidarium.pacts.site import FriendData, LinkData, ProfileData
 
 
@@ -593,6 +594,12 @@ class MediaAssetRepositoryProtocol(Protocol):
 
     def set_alt(self, path: str, alt: str) -> None:
         """Change the alt text; `NotFoundError` when no asset has `path`."""
+
+    def files(self, paths: Collection[str]) -> list[MediaFileDTO]:
+        """Return each asset with its uses; `NotFoundError` on a missing path."""
+
+    def delete(self, paths: Collection[str]) -> None:
+        """Delete the rows, and the stored files once the transaction commits."""
 
 
 class AccountRepositoryProtocol(Protocol):

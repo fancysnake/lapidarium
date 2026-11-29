@@ -5,7 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+    from collections.abc import (
+        Callable,
+        Collection,
+        Hashable,
+        Iterable,
+        Mapping,
+        Sequence,
+    )
     from pathlib import Path
 
     from lapidarium.pacts.catalogue import (
@@ -34,7 +41,7 @@ if TYPE_CHECKING:
     from lapidarium.pacts.db import DatabaseProbeProtocol
     from lapidarium.pacts.editing import DeskDTO, EntryListDTO
     from lapidarium.pacts.maintenance import MaintenanceNoticeDTO
-    from lapidarium.pacts.media import MediaListDTO
+    from lapidarium.pacts.media import MediaFileDTO, MediaListDTO
     from lapidarium.pacts.outreach import ContactData
     from lapidarium.pacts.purposes import (
         FieldUseDTO,
@@ -191,6 +198,16 @@ class MediaServiceProtocol(Protocol):
 
     def describe(self, path: str, alt: str) -> None:
         """Change a file's alt text; `NotFoundError` when no file has `path`."""
+
+    def file(self, path: str) -> MediaFileDTO:
+        """Return a file and its uses; `NotFoundError` when no file has `path`."""
+
+    def delete(self, paths: Collection[str]) -> None:
+        """Delete files nothing uses, all or none.
+
+        Raises `MediaInUseError` with the used files, `NotFoundError` when no
+        file has one of `paths`.
+        """
 
 
 class MaintenanceServiceProtocol(Protocol):

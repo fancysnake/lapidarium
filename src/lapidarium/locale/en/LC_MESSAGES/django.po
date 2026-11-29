@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:05+0100\n"
+"POT-Creation-Date: 2026-11-29 19:01+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -794,6 +794,24 @@ msgstr ""
 msgid "Paste this into your site:"
 msgstr ""
 
+msgid "Cover of the entry:"
+msgstr ""
+
+msgid "Part of the entry:"
+msgstr ""
+
+msgid "draft"
+msgstr ""
+
+msgid "Button of the friend:"
+msgstr ""
+
+msgid "The profile photo"
+msgstr ""
+
+msgid "The profile button"
+msgstr ""
+
 msgid "New entries and where to meet, now and then. No algorithm in between."
 msgstr ""
 
@@ -1103,9 +1121,6 @@ msgstr ""
 msgid "Back to the type"
 msgstr ""
 
-msgid "draft"
-msgstr ""
-
 msgid "No entry uses this field. It can be removed or change its kind."
 msgstr ""
 
@@ -1124,14 +1139,57 @@ msgstr ""
 msgid "The alt text is saved."
 msgstr ""
 
+msgid "The files are deleted."
+msgstr ""
+
+msgid "Nothing is deleted: no file was selected."
+msgstr ""
+
 msgid "Upload the file"
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
+#, python-format
+msgid "Select %(name)s"
 msgstr ""
 
 #, python-format
 msgid "Alt text of %(name)s"
 msgstr ""
 
+msgid "Delete the selected files"
+msgstr ""
+
+msgid "A file that something uses is not deleted. Open a file to see where it is used."
+msgstr ""
+
 msgid "No file yet. Upload the first one above."
+msgstr ""
+
+msgid "Back to the media"
+msgstr ""
+
+msgid "Where the file is used"
+msgstr ""
+
+msgid "A used file cannot be deleted. Take it out of each place first."
+msgstr ""
+
+msgid "Nothing uses this file. A link typed by hand into a text is not counted."
+msgstr ""
+
+msgid "Delete the file"
+msgstr ""
+
+#, python-format
+msgid "Nothing is deleted: %(counter)s file is still used"
+msgid_plural "Nothing is deleted: %(counter)s files are still used"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Take each file out of these places first, then delete it."
 msgstr ""
 
 msgid "New type"

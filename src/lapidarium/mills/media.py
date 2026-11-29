@@ -3,11 +3,13 @@
 from typing import TYPE_CHECKING, override
 
 from lapidarium.mills.catalogue import page_of
-from lapidarium.pacts.media import MediaListDTO
+from lapidarium.pacts.media import MediaFileDTO, MediaInUseError, MediaListDTO
 from lapidarium.pacts.services import MediaServiceProtocol
 from lapidarium.specs import PANEL_PAGE_SIZE
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from lapidarium.pacts.content import (
         MediaAssetRepositoryProtocol,
         PageCacheProtocol,
@@ -41,3 +43,13 @@ class MediaService(MediaServiceProtocol):
         self._assets.set_alt(path, alt)
         # Public pages show the alt text, and they are cached.
         self._pages.clear()
+
+    @override
+    def file(self, path: str) -> MediaFileDTO:
+        return self._assets.files([path])[0]
+
+    @override
+    def delete(self, paths: Collection[str]) -> None:
+        if used := [file for file in self._assets.files(paths) if file.uses]:
+            raise MediaInUseError(used)
+        self._assets.delete(paths)

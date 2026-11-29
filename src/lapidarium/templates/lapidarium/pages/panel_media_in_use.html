@@ -1,0 +1,26 @@
+{% extends "lapidarium/panel_base.html" %}
+{% load i18n lapidarium %}
+{% block title %}{% translate "Media" %} · {{ site_name }}{% endblock title %}
+{% block main %}
+  <main class="panel-main">
+    <section class="notice" role="alert" aria-labelledby="in-use-title">
+      <h1 class="section-title" id="in-use-title">
+        {% blocktranslate count counter=files|length trimmed %}
+          Nothing is deleted: {{ counter }} file is still used
+        {% plural %}
+          Nothing is deleted: {{ counter }} files are still used
+        {% endblocktranslate %}
+      </h1>
+      {% for file in files %}
+        <h2 class="section-title">
+          <a href="{% url 'panel_media_file' path=file.asset.path %}">{{ file.asset.path|file_name }}</a>
+        </h2>
+        {% include "lapidarium/components/media-uses.html" with uses=file.uses %}
+      {% endfor %}
+      <p>
+        {% translate "Take each file out of these places first, then delete it." %}
+        <a href="{% url 'panel_media' %}">{% translate "Back to the media" %}</a>
+      </p>
+    </section>
+  </main>
+{% endblock main %}

@@ -4,11 +4,22 @@ import pytest
 
 from lapidarium.mills.media import MediaService
 from lapidarium.pacts.content import MediaAssetDTO, NotFoundError
+from lapidarium.pacts.media import (
+    MediaFileDTO,
+    MediaInUseError,
+    MediaUseDTO,
+    MediaUseKind,
+)
 from lapidarium.specs import PANEL_PAGE_SIZE
 
 
 def _asset(path, alt=""):
     return MediaAssetDTO(path=path, url=f"/media/{path}", alt=alt)
+
+
+def _file(path, *, used=False):
+    uses = (MediaUseDTO(kind=MediaUseKind.PHOTO),) if used else ()
+    return MediaFileDTO(asset=_asset(path), uses=uses)
 
 
 def _service(assets=(), pages=None):
@@ -59,3 +70,32 @@ def test_describe_keeps_the_cached_pages_when_no_file_has_the_path():
         service.describe("assets/gone.png", "A moose")
 
     pages.clear.assert_not_called()
+
+
+def test_file_returns_the_file_with_its_uses():
+    service, repo = _service()
+    repo.files.return_value = [_file("assets/cover.png", used=True)]
+
+    assert service.file("assets/cover.png") == _file("assets/cover.png", used=True)
+    repo.files.assert_called_once_with(["assets/cover.png"])
+
+
+def test_delete_removes_files_nothing_uses():
+    service, repo = _service()
+    repo.files.return_value = [_file("assets/a.png"), _file("assets/b.png")]
+
+    service.delete(["assets/a.png", "assets/b.png"])
+
+    repo.delete.assert_called_once_with(["assets/a.png", "assets/b.png"])
+
+
+def test_delete_removes_nothing_when_one_file_is_used():
+    service, repo = _service()
+    used = _file("assets/b.png", used=True)
+    repo.files.return_value = [_file("assets/a.png"), used]
+
+    with pytest.raises(MediaInUseError) as refusal:
+        service.delete(["assets/a.png", "assets/b.png"])
+
+    assert refusal.value.files == (used,)
+    repo.delete.assert_not_called()

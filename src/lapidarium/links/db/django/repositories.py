@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+from functools import partial
 from typing import TYPE_CHECKING, override
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile, File
 from django.core.files.storage import default_storage
+from django.db import transaction
 from django.db.models import Count, Prefetch, QuerySet
 
 from lapidarium.links.db.django.models import (
@@ -52,6 +55,7 @@ from lapidarium.pacts.content import (
     UrlKind,
 )
 from lapidarium.pacts.maintenance import MaintenanceDTO, MaintenanceRepositoryProtocol
+from lapidarium.pacts.media import MediaFileDTO, MediaUseDTO, MediaUseKind
 from lapidarium.pacts.site import (
     FriendDTO,
     LinkDTO,
@@ -60,7 +64,7 @@ from lapidarium.pacts.site import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
 
     from lapidarium.pacts.content import (
         EntryData,
@@ -467,6 +471,45 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
     def set_alt(self, path: str, alt: str) -> None:
         if not MediaAsset.objects.filter(file=path).update(alt=alt):
             raise NotFoundError(path)
+
+    @override
+    def files(self, paths: Collection[str]) -> list[MediaFileDTO]:
+        assets = list(MediaAsset.objects.filter(file__in=paths))
+        if missing := set(paths) - {asset.file.name for asset in assets}:
+            raise NotFoundError(min(missing))
+        uses: defaultdict[int | None, list[MediaUseDTO]] = defaultdict(list)
+        covered = Entry.objects.filter(cover__in=assets).select_related("type")
+        for entry in covered:
+            uses[entry.cover_id].append(
+                MediaUseDTO(kind=MediaUseKind.COVER, entry=_entry_ref(entry))
+            )
+        parts = Part.objects.filter(asset__in=assets).select_related("entry__type")
+        for part in parts:
+            use = MediaUseDTO(kind=MediaUseKind.PART, entry=_entry_ref(part.entry))
+            # An entry that shows a file in several parts uses it once.
+            if use not in uses[part.asset_id]:
+                uses[part.asset_id].append(use)
+        for profile in Profile.objects.filter(photo__in=assets):
+            uses[profile.photo_id].append(MediaUseDTO(kind=MediaUseKind.PHOTO))
+        for profile in Profile.objects.filter(button__in=assets):
+            uses[profile.button_id].append(MediaUseDTO(kind=MediaUseKind.BUTTON))
+        for friend in Friend.objects.filter(button__in=assets):
+            uses[friend.button_id].append(
+                MediaUseDTO(kind=MediaUseKind.FRIEND, friend=friend.name)
+            )
+        return [
+            MediaFileDTO(asset=asset_dto(asset), uses=tuple(uses[asset.pk]))
+            for asset in assets
+        ]
+
+    @override
+    def delete(self, paths: Collection[str]) -> None:
+        assets = MediaAsset.objects.filter(file__in=paths)
+        names = [name for asset in assets if (name := asset.file.name)]
+        assets.delete()
+        for name in names:
+            # After commit: a rollback would bring back rows with no file.
+            transaction.on_commit(partial(default_storage.delete, name))
 
 
 class ProfileRepository(ProfileRepositoryProtocol):
