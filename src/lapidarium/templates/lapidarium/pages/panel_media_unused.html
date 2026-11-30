@@ -1,0 +1,46 @@
+{% extends "lapidarium/panel_base.html" %}
+{% load i18n lapidarium %}
+{% block title %}{% translate "Files used nowhere" %} · {{ site_name }}{% endblock title %}
+{% block main %}
+  <main class="panel-main">
+    <div>
+      <h1 class="panel-title">{% translate "Files used nowhere" %}</h1>
+      <p class="panel-lead">
+        {% blocktranslate count counter=files.total trimmed %}
+          {{ counter }} file.
+        {% plural %}
+          {{ counter }} files.
+        {% endblocktranslate %}
+        {% translate "No cover, part, profile photo or button uses these files. A link typed by hand into a text is not counted." %}
+        <a href="{% url 'panel_media' %}">{% translate "Back to the media" %}</a>
+      </p>
+    </div>
+    {% if saved == "deleted" %}
+      <p class="notice" role="status">{% translate "The files are deleted." %}</p>
+    {% elif saved == "none" %}
+      <p class="notice" role="status">{% translate "Nothing is deleted: no file was selected." %}</p>
+    {% endif %}
+    {% if files.rows %}
+      <div class="panel-table">
+        <table>
+          {% include "lapidarium/components/media-head.html" %}
+          <tbody>
+            {% for row in files.rows %}
+              <tr>
+                {% include "lapidarium/components/media-cells.html" %}
+                <td>{{ row.alt }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <form id="media-delete" method="post" action="{% url 'panel_media_unused' %}">
+        {% csrf_token %}
+        <button class="btn" type="submit">{% translate "Delete the selected files" %}</button>
+      </form>
+      {% include "lapidarium/components/pagination.html" with listing=files %}
+    {% else %}
+      <p class="panel-empty">{% translate "Every file is used." %}</p>
+    {% endif %}
+  </main>
+{% endblock main %}

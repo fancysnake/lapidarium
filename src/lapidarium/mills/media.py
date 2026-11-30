@@ -12,11 +12,19 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from lapidarium.pacts.content import (
+        MediaAssetDTO,
         MediaAssetRepositoryProtocol,
         PageCacheProtocol,
         UploadData,
     )
     from lapidarium.pacts.db import TransactionProtocol
+
+
+def _page(assets: list[MediaAssetDTO], page: int) -> MediaListDTO:
+    # shortcut: the caller loads every file to show one page; count and slice
+    # in the database when the library grows.
+    shown, pages = page_of(assets, page=page, size=PANEL_PAGE_SIZE, label="media")
+    return MediaListDTO(rows=tuple(shown), page=page, pages=pages, total=len(assets))
 
 
 class MediaService(MediaServiceProtocol):
@@ -33,13 +41,11 @@ class MediaService(MediaServiceProtocol):
 
     @override
     def files(self, *, page: int) -> MediaListDTO:
-        # shortcut: loads every file to show one page; count and slice in the
-        # database when the library grows.
-        assets = self._assets.list_all()
-        shown, pages = page_of(assets, page=page, size=PANEL_PAGE_SIZE, label="media")
-        return MediaListDTO(
-            rows=tuple(shown), page=page, pages=pages, total=len(assets)
-        )
+        return _page(self._assets.list_all(), page)
+
+    @override
+    def unused(self, *, page: int) -> MediaListDTO:
+        return _page(self._assets.list_unused(), page)
 
     @override
     def upload(self, data: UploadData) -> None:

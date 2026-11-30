@@ -46,6 +46,17 @@ def test_files_have_no_page_past_the_last():
         _service()[0].files(page=2)
 
 
+def test_unused_files_come_a_page_at_a_time():
+    assets = [_asset(f"assets/{index}.png") for index in range(PANEL_PAGE_SIZE + 1)]
+    service, repo = _service()
+    repo.list_unused.return_value = assets
+
+    files = service.unused(page=2)
+
+    assert files.rows == tuple(assets[PANEL_PAGE_SIZE:])
+    assert (files.page, files.pages, files.total) == (2, 2, len(assets))
+
+
 def test_upload_stores_the_file():
     service, repo = _service()
     data = {"name": "cover.png", "content": MagicMock(), "alt": "A moose"}

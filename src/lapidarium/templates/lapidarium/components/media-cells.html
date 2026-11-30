@@ -1,0 +1,19 @@
+{% load i18n lapidarium %}
+<td>
+  <input type="checkbox"
+         name="path"
+         value="{{ row.path }}"
+         form="media-delete"
+         aria-label="{% blocktranslate with name=row.path|file_name trimmed %}Select {{ name }}{% endblocktranslate %}">
+</td>
+<td>
+  {% if row.path|is_image %}
+    <img class="media-thumb" src="{{ row.url }}" alt="" loading="lazy">
+  {% else %}
+    <span class="media-thumb">{{ row.path|file_kind }}</span>
+  {% endif %}
+</td>
+<td>
+  <a class="panel-list__title"
+     href="{% url 'panel_media_file' path=row.path %}">{{ row.path|file_name }}</a>
+</td>

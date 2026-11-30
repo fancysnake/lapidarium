@@ -592,6 +592,9 @@ class MediaAssetRepositoryProtocol(Protocol):
     def list_all(self) -> list[MediaAssetDTO]:
         """Return every asset, newest first."""
 
+    def list_unused(self) -> list[MediaAssetDTO]:
+        """Return every asset nothing uses, newest first."""
+
     def add(self, data: UploadData) -> None:
         """Store the file under a new path and create its row."""
 

@@ -215,6 +215,49 @@ def panel_media(request: RootRequest) -> HttpResponse:
     )
 
 
+def _delete_media(request: RootRequest, *, back: str) -> HttpResponse:
+    """Delete the posted files, or list what uses them and delete none.
+
+    `back` names the page to return to.
+    """
+    url = reverse(back)
+    if not (paths := request.POST.getlist("path")):
+        return HttpResponseRedirect(url + "?saved=none")
+    try:
+        request.services.content.media.delete(paths)
+    except NotFoundError as exc:
+        raise Http404 from exc
+    except MediaInUseError as exc:
+        return render_page(
+            request,
+            "lapidarium/pages/panel_media_in_use.html",
+            status=HTTPStatus.CONFLICT,
+            section="media",
+            files=exc.files,
+        )
+    return HttpResponseRedirect(url + "?saved=deleted")
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def panel_media_unused(request: RootRequest) -> HttpResponse:
+    """List the files nothing uses; a post deletes the posted ones."""
+    if request.method == "POST":
+        return _delete_media(request, back="panel_media_unused")
+    media = request.services.content.media
+    try:
+        files = media.unused(page=int(request.GET.get("page", "1")))
+    except (ValueError, NotFoundError) as exc:
+        raise Http404 from exc
+    return render_page(
+        request,
+        "lapidarium/pages/panel_media_unused.html",
+        section="media",
+        files=files,
+        saved=request.GET.get("saved", ""),
+    )
+
+
 @staff_member_required
 @require_POST
 def panel_media_alt(request: RootRequest) -> HttpResponse:
@@ -247,19 +290,5 @@ def panel_media_file(request: RootRequest, path: str) -> HttpResponse:
 @staff_member_required
 @require_POST
 def panel_media_delete(request: RootRequest) -> HttpResponse:
-    """Delete the posted files, or list what uses them and delete none."""
-    if not (paths := request.POST.getlist("path")):
-        return HttpResponseRedirect(reverse("panel_media") + "?saved=none")
-    try:
-        request.services.content.media.delete(paths)
-    except NotFoundError as exc:
-        raise Http404 from exc
-    except MediaInUseError as exc:
-        return render_page(
-            request,
-            "lapidarium/pages/panel_media_in_use.html",
-            status=HTTPStatus.CONFLICT,
-            section="media",
-            files=exc.files,
-        )
-    return HttpResponseRedirect(reverse("panel_media") + "?saved=deleted")
+    """Delete the files posted from the media list or a file's page."""
+    return _delete_media(request, back="panel_media")

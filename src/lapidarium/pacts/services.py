@@ -194,6 +194,9 @@ class MediaServiceProtocol(Protocol):
     def files(self, *, page: int) -> MediaListDTO:
         """Return one page of files; `NotFoundError` for a page there is not."""
 
+    def unused(self, *, page: int) -> MediaListDTO:
+        """Return one page of the files nothing uses; pages as in `files`."""
+
     def upload(self, data: UploadData) -> None: ...
 
     def describe(self, path: str, alt: str) -> None:

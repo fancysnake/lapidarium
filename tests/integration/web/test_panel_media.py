@@ -69,10 +69,7 @@ def test_the_media_page_lists_the_newest_file_first(staff):
     assert f'<img class="media-thumb" src="{cover.file.url}"' in response.text
     assert '<span class="media-thumb">PDF</span>' in response.text
     assert f'href="/panel/media/file/{rules.file.name}">rules.pdf</a>' in response.text
-    assert (
-        f'name="path"\n                         value="{rules.file.name}"'
-        in response.text
-    )
+    assert f'value="{rules.file.name}"' in response.text
     assert 'action="/panel/media/delete/"' in response.text
     assert 'value="A moose"' in response.text
     assert 'action="/panel/media/alt/"' in response.text
@@ -323,6 +320,97 @@ def test_deleting_is_refused_for_every_file_when_one_is_used(
     ) == {free, used}
     assert (media_root / free).exists()
     assert (media_root / used).exists()
+
+
+@pytest.mark.parametrize("method", ("get", "post"))
+def test_the_unused_list_is_for_staff(browser, method):
+    response = getattr(browser, method)("/panel/media/unused/")
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"].startswith("/admin/login/")
+
+
+def test_the_unused_list_of_a_site_that_uses_every_file_says_so(staff):
+    asset = MediaAsset.objects.create(file="assets/photo.png")
+    Profile.objects.create(name="Ada", photo=asset)
+
+    response = staff.get("/panel/media/unused/")
+
+    assert response.status_code == HTTPStatus.OK
+    files = response.context["files"]
+    assert (files.rows, files.page, files.pages, files.total) == ((), 1, 1, 0)
+    assert not response.context["saved"]
+    assert response.context["section"] == "media"
+    assert "Every file is used." in response.text
+    assert 'aria-current="true">Media</a>' in response.text
+
+
+def test_the_unused_list_holds_the_files_nothing_uses(staff):
+    photo = MediaAsset.objects.create(file="assets/photo.png")
+    Profile.objects.create(name="Ada", photo=photo)
+    MediaAsset.objects.create(file="assets/free.png", alt="A moose")
+
+    response = staff.get("/panel/media/unused/")
+
+    files = response.context["files"]
+    assert [(row.path, row.alt) for row in files.rows] == [
+        ("assets/free.png", "A moose")
+    ]
+    assert (files.page, files.pages, files.total) == (1, 1, 1)
+    assert 'href="/panel/media/file/assets/free.png">free.png</a>' in response.text
+    assert 'value="assets/free.png"' in response.text
+    assert 'action="/panel/media/unused/"' in response.text
+    assert "<td>A moose</td>" in response.text
+    assert "photo.png" not in response.text
+
+
+def test_the_media_page_links_to_the_unused_list(staff):
+    response = staff.get("/panel/media/")
+
+    assert 'href="/panel/media/unused/">Files used nowhere</a>' in response.text
+
+
+def test_the_unused_list_comes_a_page_at_a_time(staff):
+    MediaAsset.objects.bulk_create(
+        MediaAsset(file=f"assets/{index}.png") for index in range(PANEL_PAGE_SIZE + 1)
+    )
+
+    response = staff.get("/panel/media/unused/?page=2")
+
+    files = response.context["files"]
+    assert (len(files.rows), files.page, files.pages) == (1, 2, 2)
+    assert 'rel="prev"' in response.text
+
+
+@pytest.mark.parametrize("page", ("3", "0", "x"))
+def test_the_unused_list_has_no_page_it_cannot_read(staff, page):
+    response = staff.get(f"/panel/media/unused/?page={page}")
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_deleting_from_the_unused_list_returns_to_it(
+    staff, *, django_capture_on_commit_callbacks
+):
+    _upload(staff, "a.png")
+    _upload(staff, "b.png")
+    gone = [asset.file.name for asset in MediaAsset.objects.all()]
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = staff.post("/panel/media/unused/", {"path": gone})
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"] == "/panel/media/unused/?saved=deleted"
+    assert not MediaAsset.objects.exists()
+    assert "The files are deleted." in staff.get(response["Location"]).text
+
+
+def test_deleting_nothing_from_the_unused_list_says_so_there(staff):
+    response = staff.post("/panel/media/unused/")
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"] == "/panel/media/unused/?saved=none"
+    assert "no file was selected" in staff.get(response["Location"]).text
 
 
 def test_deleting_with_no_file_selected_says_so(staff):
