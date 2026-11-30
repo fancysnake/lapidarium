@@ -17,5 +17,5 @@ class DjangoTransaction(TransactionProtocol):
         return transaction.atomic()
 
     @override
-    def on_commit(self, callback: Callable[[], None]) -> None:
-        transaction.on_commit(callback)
+    def on_commit(self, callback: Callable[[], None], *, robust: bool = False) -> None:
+        transaction.on_commit(callback, robust=robust)

@@ -36,7 +36,7 @@
           </li>
           <li>
             <a href="{% url 'panel_media' %}"
-               {% if current_page == "panel_media" %}aria-current="page"{% endif %}>{% translate "Media" %}</a>
+               {% if current_page == "panel_media" %}aria-current="page"{% elif section == "media" %}aria-current="true"{% endif %}>{% translate "Media" %}</a>
           </li>
           <li>
             <a href="{% url 'panel_site' %}"

@@ -12,8 +12,11 @@ if TYPE_CHECKING:
 class TransactionProtocol(Protocol):
     def atomic(self) -> AbstractContextManager[None]: ...
 
-    def on_commit(self, callback: Callable[[], None]) -> None:
-        """Run `callback` once the outermost transaction commits; never on rollback."""
+    def on_commit(self, callback: Callable[[], None], *, robust: bool = False) -> None:
+        """Run `callback` once the outermost transaction commits; never on rollback.
+
+        A `robust` callback that raises is logged, and the later callbacks still run.
+        """
 
 
 class DatabaseProbeProtocol(Protocol):

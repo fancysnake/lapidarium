@@ -39,6 +39,10 @@ All notable changes to this project are documented here. The format follows
 - The content panel has a Media page: staff list every uploaded file, newest
   first, with thumbnails for images, upload a file, and change a file's alt
   text, without opening the admin.
+- The Media page deletes files, one or several at once, and removes them from
+  the upload storage. Each file has a page that lists every place it is used.
+  The panel refuses to delete a used file, deletes none of the selected files
+  then, and lists the uses.
 
 ### Changed
 

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import TYPE_CHECKING, override
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile, File
 from django.core.files.storage import default_storage
-from django.db.models import Count, Prefetch, QuerySet
+from django.db.models import Count, F, Prefetch, QuerySet
 
 from lapidarium.links.db.django.models import (
     Entry,
@@ -52,6 +53,7 @@ from lapidarium.pacts.content import (
     UrlKind,
 )
 from lapidarium.pacts.maintenance import MaintenanceDTO, MaintenanceRepositoryProtocol
+from lapidarium.pacts.media import MediaFileDTO, MediaUseDTO, MediaUseKind
 from lapidarium.pacts.site import (
     FriendDTO,
     LinkDTO,
@@ -60,7 +62,7 @@ from lapidarium.pacts.site import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
 
     from lapidarium.pacts.content import (
         EntryData,
@@ -454,6 +456,10 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
             raise OSError(msg)
 
     @override
+    def remove(self, path: str) -> None:
+        default_storage.delete(path)
+
+    @override
     def list_all(self) -> list[MediaAssetDTO]:
         return [asset_dto(asset) for asset in MediaAsset.objects.all()]
 
@@ -467,6 +473,53 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
     def set_alt(self, path: str, alt: str) -> None:
         if not MediaAsset.objects.filter(file=path).update(alt=alt):
             raise NotFoundError(path)
+
+    @override
+    def lock(self, paths: Collection[str]) -> None:
+        rows = MediaAsset.objects.select_for_update().filter(file__in=paths)
+        # One lock order, so two overlapping deletes cannot deadlock.
+        list(rows.order_by("pk").values_list("pk", flat=True))
+
+    @override
+    def files(self, paths: Collection[str]) -> list[MediaFileDTO]:
+        assets = list(MediaAsset.objects.filter(file__in=paths))
+        if missing := set(paths) - {asset.file.name for asset in assets}:
+            raise NotFoundError(min(missing))
+        uses: defaultdict[int | None, list[MediaUseDTO]] = defaultdict(list)
+        covered = Entry.objects.filter(cover__in=assets).select_related("type")
+        for entry in covered:
+            uses[entry.cover_id].append(
+                MediaUseDTO(kind=MediaUseKind.COVER, entry=_entry_ref(entry))
+            )
+        parted = (
+            Entry.objects.filter(parts__asset__in=assets)
+            .annotate(file_id=F("parts__asset"))
+            .select_related("type")
+            .distinct()
+        )
+        for entry in parted:
+            uses[entry.file_id].append(
+                MediaUseDTO(kind=MediaUseKind.PART, entry=_entry_ref(entry))
+            )
+        for profile in Profile.objects.filter(photo__in=assets):
+            uses[profile.photo_id].append(MediaUseDTO(kind=MediaUseKind.PHOTO))
+        for profile in Profile.objects.filter(button__in=assets):
+            uses[profile.button_id].append(MediaUseDTO(kind=MediaUseKind.BUTTON))
+        for friend in Friend.objects.filter(button__in=assets):
+            uses[friend.button_id].append(
+                MediaUseDTO(kind=MediaUseKind.FRIEND, friend=friend.name)
+            )
+        return [
+            MediaFileDTO(asset=asset_dto(asset), uses=tuple(uses[asset.pk]))
+            for asset in assets
+        ]
+
+    @override
+    def delete(self, paths: Collection[str]) -> list[str]:
+        assets = MediaAsset.objects.filter(file__in=paths)
+        names = [name for asset in assets if (name := asset.file.name)]
+        assets.delete()
+        return names
 
 
 class ProfileRepository(ProfileRepositoryProtocol):

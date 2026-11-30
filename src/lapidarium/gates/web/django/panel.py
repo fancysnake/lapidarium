@@ -1,3 +1,4 @@
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from django.contrib.admin.views.decorators import staff_member_required
@@ -14,6 +15,7 @@ from lapidarium.gates.web.django.forms import (
 )
 from lapidarium.gates.web.django.rendering import RootRequest, render_page
 from lapidarium.pacts.content import EntryStatus, NotFoundError
+from lapidarium.pacts.media import MediaInUseError
 from lapidarium.pacts.purposes import (
     ConsentNeededError,
     FieldsInUseError,
@@ -228,3 +230,36 @@ def panel_media_alt(request: RootRequest) -> HttpResponse:
     return HttpResponseRedirect(
         f"{reverse('panel_media')}?page={data['page']}&saved=alt"
     )
+
+
+@staff_member_required
+def panel_media_file(request: RootRequest, path: str) -> HttpResponse:
+    """Show one file and every place that uses it."""
+    try:
+        file = request.services.content.media.file(path)
+    except NotFoundError as exc:
+        raise Http404 from exc
+    return render_page(
+        request, "lapidarium/pages/panel_media_file.html", section="media", file=file
+    )
+
+
+@staff_member_required
+@require_POST
+def panel_media_delete(request: RootRequest) -> HttpResponse:
+    """Delete the posted files, or list what uses them and delete none."""
+    if not (paths := request.POST.getlist("path")):
+        return HttpResponseRedirect(reverse("panel_media") + "?saved=none")
+    try:
+        request.services.content.media.delete(paths)
+    except NotFoundError as exc:
+        raise Http404 from exc
+    except MediaInUseError as exc:
+        return render_page(
+            request,
+            "lapidarium/pages/panel_media_in_use.html",
+            status=HTTPStatus.CONFLICT,
+            section="media",
+            files=exc.files,
+        )
+    return HttpResponseRedirect(reverse("panel_media") + "?saved=deleted")

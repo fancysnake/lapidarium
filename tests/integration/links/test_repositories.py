@@ -5,7 +5,8 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import translation
 
 from lapidarium.links.db.django.models import (
@@ -16,6 +17,7 @@ from lapidarium.links.db.django.models import (
     Friend,
     Link,
     MediaAsset,
+    Part,
     Profile,
     Showcase,
     ShowcaseItem,
@@ -45,6 +47,7 @@ from lapidarium.pacts.content import (
     TypeRole,
     UrlKind,
 )
+from lapidarium.pacts.media import MediaUseKind
 from lapidarium.pacts.site import BUTTON_SIZE
 from tests.factories import (
     NOW,
@@ -595,3 +598,73 @@ def test_linking_entries_are_those_of_one_type_with_a_link_of_the_role_once():
         ref_dto("moose")
     ]
     assert EntryTypeRepository().linking_entries("session", "part_of") == []
+
+
+@pytest.mark.usefixtures("demo")
+def test_a_file_lists_every_place_that_uses_it():
+    los = MediaAsset.objects.get(file="assets/demo/los.svg")
+    meme = Entry.objects.get(slug="los-w-kosmosie")
+    Part.objects.create(entry=meme, kind=PartKind.IMAGE, asset=los, order=99)
+    Profile.objects.update(photo=los, button=los)
+    Friend.objects.create(name="Ada", url="https://ada.example.org", button=los)
+
+    (file,) = MediaAssetRepository().files(["assets/demo/los.svg"])
+
+    assert file.asset.path == "assets/demo/los.svg"
+    assert [
+        (use.kind, use.entry and use.entry.slug, use.friend) for use in file.uses
+    ] == [
+        (MediaUseKind.COVER, "los-w-kosmosie", ""),
+        (MediaUseKind.COVER, "jak-prowadzic-one-shoty", ""),
+        (MediaUseKind.PART, "los-w-kosmosie", ""),
+        (MediaUseKind.PHOTO, None, ""),
+        (MediaUseKind.BUTTON, None, ""),
+        (MediaUseKind.FRIEND, None, "Ada"),
+    ]
+
+
+def test_a_file_nothing_uses_has_no_uses():
+    MediaAsset.objects.create(file="assets/free.png")
+
+    (file,) = MediaAssetRepository().files(["assets/free.png"])
+
+    assert file.uses == ()
+
+
+def test_files_refuse_a_path_no_file_has():
+    MediaAsset.objects.create(file="assets/free.png")
+
+    with pytest.raises(NotFoundError):
+        MediaAssetRepository().files(["assets/free.png", "assets/gone.png"])
+
+
+def test_locking_files_selects_their_rows_for_update():
+    MediaAsset.objects.create(file="assets/free.png")
+
+    with CaptureQueriesContext(connection) as queries:
+        MediaAssetRepository().lock(["assets/free.png"])
+
+    (query,) = queries.captured_queries
+    # SQLite has no row locks, and Django leaves the clause out there.
+    locked = "FOR UPDATE" in query["sql"]
+    assert locked == connection.features.has_select_for_update
+
+
+def test_deleting_files_removes_the_rows_and_returns_the_stored_names(media_root):
+    for name in ("a.png", "b.png"):
+        MediaAsset.objects.create(file=ContentFile(b"x", name=name))
+    kept, gone = sorted(asset.file.name for asset in MediaAsset.objects.all())
+
+    names = MediaAssetRepository().delete([gone])
+
+    assert names == [gone]
+    assert [asset.file.name for asset in MediaAsset.objects.all()] == [kept]
+    assert (media_root / gone).exists()
+
+
+def test_removing_a_stored_file_deletes_it(media_root):
+    name = MediaAsset.objects.create(file=ContentFile(b"x", name="a.png")).file.name
+
+    MediaAssetRepository().remove(name)
+
+    assert not (media_root / name).exists()

@@ -80,8 +80,13 @@ own look, which no theme changes, and five pages:
   opens the type's entries in the panel.
 - **Media** lists every uploaded file, newest first, with a thumbnail for
   images. Upload a file there, or change a file's alt text in its row. An
-  upload lands in a folder named after the month. Deleting a file stays in
-  the admin.
+  upload lands in a folder named after the month. A file's name opens its
+  page, which lists every place that uses the file: entry covers, entry
+  parts, the profile photo, the profile button and friends' buttons. A link
+  typed by hand into a text is not counted. Delete one file from its page, or
+  tick several in the list and delete them together. The panel deletes only
+  files nothing uses; if one ticked file is used, it deletes none and lists
+  the uses. The admin can still delete a used file.
 - **Site** holds the profile's texts: name, handle, tagline, bio, the e-mail
   behind the contact form, and the heading and intro of the friends section.
   The photo and the site's button change in the admin.

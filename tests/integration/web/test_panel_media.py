@@ -1,13 +1,15 @@
-"""The content panel's Media page: staff list and upload files, and describe them."""
+"""The content panel's Media pages: staff list, upload, describe and delete files."""
 
 from http import HTTPStatus
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
-from lapidarium.links.db.django.models import MediaAsset
+from lapidarium.links.db.django.models import Friend, MediaAsset, Profile
+from lapidarium.pacts.media import MediaUseKind
 from lapidarium.specs import PANEL_PAGE_SIZE
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media_root")]
@@ -66,7 +68,12 @@ def test_the_media_page_lists_the_newest_file_first(staff):
     ]
     assert f'<img class="media-thumb" src="{cover.file.url}"' in response.text
     assert '<span class="media-thumb">PDF</span>' in response.text
-    assert f'href="{rules.file.url}">rules.pdf</a>' in response.text
+    assert f'href="/panel/media/file/{rules.file.name}">rules.pdf</a>' in response.text
+    assert (
+        f'name="path"\n                         value="{rules.file.name}"'
+        in response.text
+    )
+    assert 'action="/panel/media/delete/"' in response.text
     assert 'value="A moose"' in response.text
     assert 'action="/panel/media/alt/"' in response.text
     assert '<input type="hidden" name="page" value="1">' in response.text
@@ -174,3 +181,176 @@ def test_the_media_page_comes_a_page_at_a_time(staff):
 @pytest.mark.parametrize("page", ("3", "0", "x"))
 def test_the_media_page_has_no_page_it_cannot_read(staff, page):
     assert staff.get(f"/panel/media/?page={page}").status_code == HTTPStatus.NOT_FOUND
+
+
+def test_the_file_page_is_for_staff(browser):
+    response = browser.get("/panel/media/file/assets/cover.png")
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"].startswith("/admin/login/")
+
+
+def test_there_is_no_file_page_for_a_path_no_file_has(staff):
+    response = staff.get("/panel/media/file/assets/gone.png")
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_the_file_page_of_an_unused_file_offers_to_delete_it(staff):
+    _upload(staff)
+    asset = MediaAsset.objects.get()
+
+    response = staff.get(f"/panel/media/file/{asset.file.name}")
+
+    assert response.status_code == HTTPStatus.OK
+    file = response.context["file"]
+    assert (file.asset.path, file.asset.url, file.asset.alt, file.uses) == (
+        asset.file.name,
+        asset.file.url,
+        "A moose",
+        (),
+    )
+    assert response.context["section"] == "media"
+    assert 'aria-current="true">Media</a>' in response.text
+    assert "Nothing uses this file." in response.text
+    assert (
+        f'<input type="hidden" name="path" value="{asset.file.name}">' in response.text
+    )
+
+
+@pytest.mark.usefixtures("demo")
+def test_the_file_page_lists_every_place_that_uses_the_file(staff):
+    los = MediaAsset.objects.get(file="assets/demo/los.svg")
+    Profile.objects.update(photo=los, button=los)
+    Friend.objects.create(name="Ada", url="https://ada.example.org", button=los)
+
+    response = staff.get("/panel/media/file/assets/demo/los.svg")
+
+    assert [use.kind for use in response.context["file"].uses] == [
+        MediaUseKind.COVER,
+        MediaUseKind.COVER,
+        MediaUseKind.PART,
+        MediaUseKind.PHOTO,
+        MediaUseKind.BUTTON,
+        MediaUseKind.FRIEND,
+    ]
+    for text in (
+        "Cover of the entry:",
+        "Part of the entry:",
+        'article/jak-prowadzic-one-shoty/">Jak prowadzić one-shoty</a>',
+        "The profile photo",
+        "The profile button",
+        '<a href="/admin/lapidarium_db/friend/">Ada</a>',
+        "A used file cannot be deleted.",
+    ):
+        assert text in response.text
+    assert 'action="/panel/media/delete/"' not in response.text
+
+
+def test_deleting_removes_unused_files_and_their_stored_files(
+    staff, media_root, *, django_capture_on_commit_callbacks
+):
+    _upload(staff, "a.png")
+    _upload(staff, "b.png")
+    _upload(staff, "kept.png")
+    kept = MediaAsset.objects.get(file__endswith="kept.png").file.name
+    gone = [a.file.name for a in MediaAsset.objects.exclude(file=kept)]
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = staff.post("/panel/media/delete/", {"path": gone})
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"] == "/panel/media/?saved=deleted"
+    assert [asset.file.name for asset in MediaAsset.objects.all()] == [kept]
+    assert [(media_root / name).exists() for name in (kept, *gone)] == [
+        True,
+        False,
+        False,
+    ]
+    assert "The files are deleted." in staff.get(response["Location"]).text
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_file_the_storage_refuses_to_remove_does_not_keep_the_others(
+    staff, media_root, *, monkeypatch, caplog
+):
+    _upload(staff, "a.png")
+    _upload(staff, "b.png")
+    names = [asset.file.name for asset in MediaAsset.objects.all()]
+    delete = default_storage.delete
+    refused = []
+
+    def refuse_the_first(name):
+        if not refused:
+            refused.append(name)
+            raise OSError(name)
+        delete(name)
+
+    monkeypatch.setattr(default_storage, "delete", refuse_the_first)
+
+    response = staff.post("/panel/media/delete/", {"path": names})
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert not MediaAsset.objects.exists()
+    assert [name for name in names if (media_root / name).exists()] == refused
+    assert refused[0] in caplog.text
+
+
+@pytest.mark.usefixtures("demo")
+def test_deleting_is_refused_for_every_file_when_one_is_used(
+    staff, media_root, *, django_capture_on_commit_callbacks
+):
+    _upload(staff)
+    free = MediaAsset.objects.get(alt="A moose").file.name
+    used = "assets/demo/krotkie-nogi.svg"
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = staff.post("/panel/media/delete/", {"path": [free, used]})
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    (file,) = response.context["files"]
+    assert file.asset.path == used
+    assert [(use.kind, use.entry.slug) for use in file.uses] == [
+        (MediaUseKind.COVER, "krotkie-nogi"),
+        (MediaUseKind.PART, "krotkie-nogi"),
+    ]
+    assert response.context["section"] == "media"
+    assert "Nothing is deleted: 1 file is still used" in response.text
+    assert f'href="/panel/media/file/{used}">krotkie-nogi.svg</a>' in response.text
+    assert ">Krótkie nogi</a>" in response.text
+    assert set(
+        MediaAsset.objects.filter(file__in=[free, used]).values_list("file", flat=True)
+    ) == {free, used}
+    assert (media_root / free).exists()
+    assert (media_root / used).exists()
+
+
+def test_deleting_with_no_file_selected_says_so(staff):
+    response = staff.post("/panel/media/delete/")
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"] == "/panel/media/?saved=none"
+    assert "no file was selected" in staff.get(response["Location"]).text
+
+
+def test_deleting_a_path_no_file_has_is_not_found(staff):
+    _upload(staff)
+    path = MediaAsset.objects.get().file.name
+
+    response = staff.post("/panel/media/delete/", {"path": [path, "assets/gone.png"]})
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert MediaAsset.objects.count() == 1
+
+
+def test_deleting_is_for_staff(browser):
+    response = browser.post("/panel/media/delete/")
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"].startswith("/admin/login/")
+
+
+def test_deleting_takes_a_post(staff):
+    assert (
+        staff.get("/panel/media/delete/").status_code == HTTPStatus.METHOD_NOT_ALLOWED
+    )

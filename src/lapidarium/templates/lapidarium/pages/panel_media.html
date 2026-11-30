@@ -18,6 +18,10 @@
       <p class="notice" role="status">{% translate "The file is uploaded." %}</p>
     {% elif saved == "alt" %}
       <p class="notice" role="status">{% translate "The alt text is saved." %}</p>
+    {% elif saved == "deleted" %}
+      <p class="notice" role="status">{% translate "The files are deleted." %}</p>
+    {% elif saved == "none" %}
+      <p class="notice" role="status">{% translate "Nothing is deleted: no file was selected." %}</p>
     {% endif %}
     <form class="form panel-form" method="post" enctype="multipart/form-data">
       {% csrf_token %}
@@ -34,6 +38,7 @@
         <table>
           <thead>
             <tr>
+              <th scope="col">{% translate "Select" %}</th>
               <th scope="col">{% translate "Preview" %}</th>
               <th scope="col">{% translate "File" %}</th>
               <th scope="col">{% translate "Alt text" %}</th>
@@ -43,6 +48,13 @@
             {% for row in files.rows %}
               <tr>
                 <td>
+                  <input type="checkbox"
+                         name="path"
+                         value="{{ row.path }}"
+                         form="media-delete"
+                         aria-label="{% blocktranslate with name=row.path|file_name trimmed %}Select {{ name }}{% endblocktranslate %}">
+                </td>
+                <td>
                   {% if row.path|is_image %}
                     <img class="media-thumb" src="{{ row.url }}" alt="" loading="lazy">
                   {% else %}
@@ -50,7 +62,8 @@
                   {% endif %}
                 </td>
                 <td>
-                  <a class="panel-list__title" href="{{ row.url }}">{{ row.path|file_name }}</a>
+                  <a class="panel-list__title"
+                     href="{% url 'panel_media_file' path=row.path %}">{{ row.path|file_name }}</a>
                 </td>
                 <td>
                   <form class="media-alt"
@@ -78,6 +91,11 @@
           </tbody>
         </table>
       </div>
+      <form id="media-delete" method="post" action="{% url 'panel_media_delete' %}">
+        {% csrf_token %}
+        <button class="btn" type="submit">{% translate "Delete the selected files" %}</button>
+        {% translate "A file that something uses is not deleted. Open a file to see where it is used." %}
+      </form>
       {% include "lapidarium/components/pagination.html" with listing=files %}
     {% else %}
       <p class="panel-empty">{% translate "No file yet. Upload the first one above." %}</p>

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 14:05+0100\n"
+"POT-Creation-Date: 2026-11-29 19:01+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: Polish\n"
@@ -798,6 +798,24 @@ msgstr "Podlinkuj tę stronę"
 msgid "Paste this into your site:"
 msgstr "Wklej to na swoją stronę:"
 
+msgid "Cover of the entry:"
+msgstr "Okładka wpisu:"
+
+msgid "Part of the entry:"
+msgstr "Część wpisu:"
+
+msgid "draft"
+msgstr "szkic"
+
+msgid "Button of the friend:"
+msgstr "Przycisk znajomego:"
+
+msgid "The profile photo"
+msgstr "Zdjęcie profilowe"
+
+msgid "The profile button"
+msgstr "Przycisk profilu"
+
 msgid "New entries and where to meet, now and then. No algorithm in between."
 msgstr "Nowe wpisy i gdzie się spotkać, od czasu do czasu. Bez algorytmu pomiędzy."
 
@@ -1127,9 +1145,6 @@ msgstr "Pola, które ma wartości, nie da się usunąć ani zmienić jego rodzaj
 msgid "Back to the type"
 msgstr "Wróć do typu"
 
-msgid "draft"
-msgstr "szkic"
-
 msgid "No entry uses this field. It can be removed or change its kind."
 msgstr "Żaden wpis nie używa tego pola. Można je usunąć albo zmienić jego rodzaj."
 
@@ -1150,15 +1165,60 @@ msgstr "Plik przesłany."
 msgid "The alt text is saved."
 msgstr "Tekst alternatywny zapisany."
 
+msgid "The files are deleted."
+msgstr "Pliki usunięte."
+
+msgid "Nothing is deleted: no file was selected."
+msgstr "Nic nie usunięto: nie zaznaczono żadnego pliku."
+
 msgid "Upload the file"
 msgstr "Prześlij plik"
+
+msgid "Select"
+msgstr "Zaznacz"
+
+#, python-format
+msgid "Select %(name)s"
+msgstr "Zaznacz %(name)s"
 
 #, python-format
 msgid "Alt text of %(name)s"
 msgstr "Tekst alternatywny pliku %(name)s"
 
+msgid "Delete the selected files"
+msgstr "Usuń zaznaczone pliki"
+
+msgid "A file that something uses is not deleted. Open a file to see where it is used."
+msgstr "Plik, którego coś używa, nie zostanie usunięty. Otwórz plik, aby zobaczyć, gdzie jest używany."
+
 msgid "No file yet. Upload the first one above."
 msgstr "Nie ma jeszcze plików. Prześlij pierwszy powyżej."
+
+msgid "Back to the media"
+msgstr "Wróć do mediów"
+
+msgid "Where the file is used"
+msgstr "Gdzie plik jest używany"
+
+msgid "A used file cannot be deleted. Take it out of each place first."
+msgstr "Używanego pliku nie można usunąć. Najpierw usuń go z każdego z tych miejsc."
+
+msgid "Nothing uses this file. A link typed by hand into a text is not counted."
+msgstr "Nic nie używa tego pliku. Link wpisany ręcznie w tekście się nie liczy."
+
+msgid "Delete the file"
+msgstr "Usuń plik"
+
+#, python-format
+msgid "Nothing is deleted: %(counter)s file is still used"
+msgid_plural "Nothing is deleted: %(counter)s files are still used"
+msgstr[0] "Nic nie usunięto: %(counter)s plik jest nadal używany"
+msgstr[1] "Nic nie usunięto: %(counter)s pliki są nadal używane"
+msgstr[2] "Nic nie usunięto: %(counter)s plików jest nadal używanych"
+msgstr[3] "Nic nie usunięto: %(counter)s pliku jest nadal używane"
+
+msgid "Take each file out of these places first, then delete it."
+msgstr "Najpierw usuń każdy plik z tych miejsc, potem usuń plik."
 
 msgid "New type"
 msgstr "Nowy rodzaj"
