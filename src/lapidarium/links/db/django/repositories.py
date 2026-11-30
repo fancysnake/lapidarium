@@ -431,6 +431,16 @@ class EntryRepository(EntryRepositoryProtocol):
             )
 
 
+# Every relation to a file. `MediaAssetRepository.files` reports a use for each.
+MEDIA_RELATIONS = (
+    (Entry, "cover"),
+    (Part, "asset"),
+    (Profile, "photo"),
+    (Profile, "button"),
+    (Friend, "button"),
+)
+
+
 class MediaAssetRepository(MediaAssetRepositoryProtocol):
     @override
     def read(self, path: str) -> bytes:
@@ -466,13 +476,7 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
     @override
     def list_unused(self) -> list[MediaAssetDTO]:
         assets = MediaAsset.objects.all()
-        for users, field in (
-            (Entry, "cover"),
-            (Part, "asset"),
-            (Profile, "photo"),
-            (Profile, "button"),
-            (Friend, "button"),
-        ):
+        for users, field in MEDIA_RELATIONS:
             # A null in the subquery would make NOT IN match no row.
             used = users.objects.exclude(**{field: None}).values(field)
             assets = assets.exclude(pk__in=used)

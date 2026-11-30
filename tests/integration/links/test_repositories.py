@@ -1,11 +1,13 @@
 import datetime as dt
 
 import pytest
+from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.db import IntegrityError, connection
+from django.db.migrations.state import ProjectState
 from django.test.utils import CaptureQueriesContext
 from django.utils import translation
 
@@ -23,6 +25,7 @@ from lapidarium.links.db.django.models import (
     ShowcaseItem,
 )
 from lapidarium.links.db.django.repositories import (
+    MEDIA_RELATIONS,
     AccountRepository,
     EntryRepository,
     EntryTypeRepository,
@@ -654,6 +657,28 @@ def test_the_unused_list_holds_only_files_nothing_uses():
             for name in ("cover", "part", "photo", "button", "friend")
         ),
     } & set(unused)
+
+
+def test_the_media_relations_are_every_relation_to_a_file():
+    to_media = ProjectState.from_apps(apps).relations["lapidarium_db", "mediaasset"]
+
+    assert set(MEDIA_RELATIONS) == {
+        (apps.get_model(*model), field)
+        for model, fields in to_media.items()
+        for field in fields
+    }
+
+
+@pytest.mark.usefixtures("demo")
+@pytest.mark.parametrize(("model", "field"), MEDIA_RELATIONS)
+def test_every_media_relation_is_a_use_of_the_file(model, field):
+    Friend.objects.create(name="Ada", url="https://ada.example.org")
+    asset = MediaAsset.objects.create(file="assets/free.png")
+    model.objects.filter(pk=model.objects.first().pk).update(**{field: asset})
+
+    (file,) = MediaAssetRepository().files([asset.file.name])
+
+    assert len(file.uses) == 1
 
 
 def test_files_refuse_a_path_no_file_has():

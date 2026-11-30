@@ -69,10 +69,7 @@ def test_the_media_page_lists_the_newest_file_first(staff):
     assert f'<img class="media-thumb" src="{cover.file.url}"' in response.text
     assert '<span class="media-thumb">PDF</span>' in response.text
     assert f'href="/panel/media/file/{rules.file.name}">rules.pdf</a>' in response.text
-    assert (
-        f'name="path"\n                         value="{rules.file.name}"'
-        in response.text
-    )
+    assert f'value="{rules.file.name}"' in response.text
     assert 'action="/panel/media/delete/"' in response.text
     assert 'value="A moose"' in response.text
     assert 'action="/panel/media/alt/"' in response.text
@@ -325,8 +322,9 @@ def test_deleting_is_refused_for_every_file_when_one_is_used(
     assert (media_root / used).exists()
 
 
-def test_the_unused_list_is_for_staff(browser):
-    response = browser.get("/panel/media/unused/")
+@pytest.mark.parametrize("method", ("get", "post"))
+def test_the_unused_list_is_for_staff(browser, method):
+    response = getattr(browser, method)("/panel/media/unused/")
 
     assert response.status_code == HTTPStatus.FOUND
     assert response["Location"].startswith("/admin/login/")
@@ -360,11 +358,8 @@ def test_the_unused_list_holds_the_files_nothing_uses(staff):
     ]
     assert (files.page, files.pages, files.total) == (1, 1, 1)
     assert 'href="/panel/media/file/assets/free.png">free.png</a>' in response.text
-    assert (
-        'name="path"\n                         value="assets/free.png"' in response.text
-    )
-    assert 'action="/panel/media/delete/"' in response.text
-    assert '<input type="hidden" name="from" value="unused">' in response.text
+    assert 'value="assets/free.png"' in response.text
+    assert 'action="/panel/media/unused/"' in response.text
     assert "<td>A moose</td>" in response.text
     assert "photo.png" not in response.text
 
@@ -402,7 +397,7 @@ def test_deleting_from_the_unused_list_returns_to_it(
     gone = [asset.file.name for asset in MediaAsset.objects.all()]
 
     with django_capture_on_commit_callbacks(execute=True):
-        response = staff.post("/panel/media/delete/", {"path": gone, "from": "unused"})
+        response = staff.post("/panel/media/unused/", {"path": gone})
 
     assert response.status_code == HTTPStatus.FOUND
     assert response["Location"] == "/panel/media/unused/?saved=deleted"
@@ -411,7 +406,7 @@ def test_deleting_from_the_unused_list_returns_to_it(
 
 
 def test_deleting_nothing_from_the_unused_list_says_so_there(staff):
-    response = staff.post("/panel/media/delete/", {"from": "unused"})
+    response = staff.post("/panel/media/unused/")
 
     assert response.status_code == HTTPStatus.FOUND
     assert response["Location"] == "/panel/media/unused/?saved=none"
