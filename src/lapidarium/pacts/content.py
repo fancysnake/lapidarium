@@ -598,6 +598,9 @@ class MediaAssetRepositoryProtocol(Protocol):
     def set_alt(self, path: str, alt: str) -> None:
         """Change the alt text; `NotFoundError` when no asset has `path`."""
 
+    def lock(self, paths: Collection[str]) -> None:
+        """Lock the rows until the transaction ends; call inside one."""
+
     def files(self, paths: Collection[str]) -> list[MediaFileDTO]:
         """Return each asset with its uses; `NotFoundError` on a missing path."""
 

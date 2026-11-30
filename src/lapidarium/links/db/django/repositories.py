@@ -475,6 +475,12 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
             raise NotFoundError(path)
 
     @override
+    def lock(self, paths: Collection[str]) -> None:
+        rows = MediaAsset.objects.select_for_update().filter(file__in=paths)
+        # One lock order, so two overlapping deletes cannot deadlock.
+        list(rows.order_by("pk").values_list("pk", flat=True))
+
+    @override
     def files(self, paths: Collection[str]) -> list[MediaFileDTO]:
         assets = list(MediaAsset.objects.filter(file__in=paths))
         if missing := set(paths) - {asset.file.name for asset in assets}:

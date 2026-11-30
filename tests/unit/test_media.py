@@ -104,6 +104,24 @@ def test_delete_removes_files_nothing_uses():
     ]
 
 
+def test_delete_locks_the_files_before_it_reads_their_uses():
+    transaction = MagicMock()
+    service, repo = _service(transaction=transaction)
+    repo.files.return_value = [_file("assets/a.png")]
+    calls = MagicMock()
+    calls.attach_mock(transaction.atomic.return_value.__enter__, "begin")
+    calls.attach_mock(repo.lock, "lock")
+    calls.attach_mock(repo.files, "files")
+
+    service.delete(["assets/a.png"])
+
+    assert calls.mock_calls[:3] == [
+        call_to.begin(),
+        call_to.lock(["assets/a.png"]),
+        call_to.files(["assets/a.png"]),
+    ]
+
+
 def test_delete_removes_nothing_when_one_file_is_used():
     service, repo = _service()
     used = _file("assets/b.png", used=True)

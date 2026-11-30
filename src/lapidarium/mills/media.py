@@ -58,6 +58,8 @@ class MediaService(MediaServiceProtocol):
     @override
     def delete(self, paths: Collection[str]) -> None:
         with self._transaction.atomic():
+            # A use added after the check waits for this lock, then fails.
+            self._assets.lock(paths)
             if used := [file for file in self._assets.files(paths) if file.uses]:
                 raise MediaInUseError(used)
             for name in self._assets.delete(paths):

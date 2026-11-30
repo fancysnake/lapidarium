@@ -5,7 +5,8 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import translation
 
 from lapidarium.links.db.django.models import (
@@ -635,6 +636,18 @@ def test_files_refuse_a_path_no_file_has():
 
     with pytest.raises(NotFoundError):
         MediaAssetRepository().files(["assets/free.png", "assets/gone.png"])
+
+
+def test_locking_files_selects_their_rows_for_update():
+    MediaAsset.objects.create(file="assets/free.png")
+
+    with CaptureQueriesContext(connection) as queries:
+        MediaAssetRepository().lock(["assets/free.png"])
+
+    (query,) = queries.captured_queries
+    # SQLite has no row locks, and Django leaves the clause out there.
+    locked = "FOR UPDATE" in query["sql"]
+    assert locked == connection.features.has_select_for_update
 
 
 def test_deleting_files_removes_the_rows_and_returns_the_stored_names(media_root):
