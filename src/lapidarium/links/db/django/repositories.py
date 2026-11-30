@@ -464,6 +464,21 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
         return [asset_dto(asset) for asset in MediaAsset.objects.all()]
 
     @override
+    def list_unused(self) -> list[MediaAssetDTO]:
+        assets = MediaAsset.objects.all()
+        for users, field in (
+            (Entry, "cover"),
+            (Part, "asset"),
+            (Profile, "photo"),
+            (Profile, "button"),
+            (Friend, "button"),
+        ):
+            # A null in the subquery would make NOT IN match no row.
+            used = users.objects.exclude(**{field: None}).values(field)
+            assets = assets.exclude(pk__in=used)
+        return [asset_dto(asset) for asset in assets]
+
+    @override
     def add(self, data: UploadData) -> None:
         MediaAsset.objects.create(
             file=File(data["content"], name=data["name"]), alt=data["alt"]

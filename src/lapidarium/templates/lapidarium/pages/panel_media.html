@@ -12,6 +12,7 @@
           {{ counter }} files.
         {% endblocktranslate %}
         {% translate "Covers, parts, the profile photo and buttons pick their files from here." %}
+        <a href="{% url 'panel_media_unused' %}">{% translate "Files used nowhere" %}</a>
       </p>
     </div>
     {% if saved == "file" %}

@@ -86,7 +86,9 @@ own look, which no theme changes, and five pages:
   typed by hand into a text is not counted. Delete one file from its page, or
   tick several in the list and delete them together. The panel deletes only
   files nothing uses; if one ticked file is used, it deletes none and lists
-  the uses. The admin can still delete a used file.
+  the uses. The admin can still delete a used file. **Files used nowhere**
+  lists every file that nothing uses; tick the ones to remove and delete
+  them together.
 - **Site** holds the profile's texts: name, handle, tagline, bio, the e-mail
   behind the contact form, and the heading and intro of the friends section.
   The photo and the site's button change in the admin.

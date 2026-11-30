@@ -216,6 +216,23 @@ def panel_media(request: RootRequest) -> HttpResponse:
 
 
 @staff_member_required
+def panel_media_unused(request: RootRequest) -> HttpResponse:
+    """List the files nothing uses."""
+    media = request.services.content.media
+    try:
+        files = media.unused(page=int(request.GET.get("page", "1")))
+    except (ValueError, NotFoundError) as exc:
+        raise Http404 from exc
+    return render_page(
+        request,
+        "lapidarium/pages/panel_media_unused.html",
+        section="media",
+        files=files,
+        saved=request.GET.get("saved", ""),
+    )
+
+
+@staff_member_required
 @require_POST
 def panel_media_alt(request: RootRequest) -> HttpResponse:
     """Change one file's alt text, then return to the list page of its row."""
@@ -247,9 +264,14 @@ def panel_media_file(request: RootRequest, path: str) -> HttpResponse:
 @staff_member_required
 @require_POST
 def panel_media_delete(request: RootRequest) -> HttpResponse:
-    """Delete the posted files, or list what uses them and delete none."""
+    """Delete the posted files, or list what uses them and delete none.
+
+    A post from the unused list returns there.
+    """
+    unused = request.POST.get("from") == "unused"
+    back = reverse("panel_media_unused" if unused else "panel_media")
     if not (paths := request.POST.getlist("path")):
-        return HttpResponseRedirect(reverse("panel_media") + "?saved=none")
+        return HttpResponseRedirect(back + "?saved=none")
     try:
         request.services.content.media.delete(paths)
     except NotFoundError as exc:
@@ -262,4 +284,4 @@ def panel_media_delete(request: RootRequest) -> HttpResponse:
             section="media",
             files=exc.files,
         )
-    return HttpResponseRedirect(reverse("panel_media") + "?saved=deleted")
+    return HttpResponseRedirect(back + "?saved=deleted")

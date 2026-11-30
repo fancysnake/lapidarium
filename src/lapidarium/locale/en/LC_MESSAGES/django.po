@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 19:01+0100\n"
+"POT-Creation-Date: 2026-11-30 19:52+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -1133,6 +1133,9 @@ msgstr[1] ""
 msgid "Covers, parts, the profile photo and buttons pick their files from here."
 msgstr ""
 
+msgid "Files used nowhere"
+msgstr ""
+
 msgid "The file is uploaded."
 msgstr ""
 
@@ -1190,6 +1193,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Take each file out of these places first, then delete it."
+msgstr ""
+
+msgid "No cover, part, profile photo or button uses these files. A link typed by hand into a text is not counted."
+msgstr ""
+
+msgid "Every file is used."
 msgstr ""
 
 msgid "New type"

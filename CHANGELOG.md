@@ -43,6 +43,8 @@ All notable changes to this project are documented here. The format follows
   the upload storage. Each file has a page that lists every place it is used.
   The panel refuses to delete a used file, deletes none of the selected files
   then, and lists the uses.
+- The Media page links to a list of the files nothing uses, where staff tick
+  files and delete them together.
 
 ### Changed
 

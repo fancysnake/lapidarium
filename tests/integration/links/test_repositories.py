@@ -631,6 +631,31 @@ def test_a_file_nothing_uses_has_no_uses():
     assert file.uses == ()
 
 
+@pytest.mark.usefixtures("demo")
+def test_the_unused_list_holds_only_files_nothing_uses():
+    cover, part, photo, button, friend, old, new = (
+        MediaAsset.objects.create(file=f"assets/{name}.png")
+        for name in ("cover", "part", "photo", "button", "friend", "old", "new")
+    )
+    entry = Entry.objects.get(slug="los-w-kosmosie")
+    Entry.objects.filter(pk=entry.pk).update(cover=cover)
+    Part.objects.create(entry=entry, kind=PartKind.IMAGE, asset=part, order=99)
+    Profile.objects.update(photo=photo, button=button)
+    Friend.objects.create(name="Ada", url="https://ada.example.org", button=friend)
+    Friend.objects.create(name="Bob", url="https://bob.example.org")
+
+    unused = [asset.path for asset in MediaAssetRepository().list_unused()]
+
+    assert unused[:2] == [new.file.name, old.file.name]
+    assert not {
+        "assets/demo/los.svg",
+        *(
+            f"assets/{name}.png"
+            for name in ("cover", "part", "photo", "button", "friend")
+        ),
+    } & set(unused)
+
+
 def test_files_refuse_a_path_no_file_has():
     MediaAsset.objects.create(file="assets/free.png")
 
