@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from functools import partial
 from typing import TYPE_CHECKING, override
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile, File
 from django.core.files.storage import default_storage
-from django.db import transaction
-from django.db.models import Count, Prefetch, QuerySet
+from django.db.models import Count, F, Prefetch, QuerySet
 
 from lapidarium.links.db.django.models import (
     Entry,
@@ -458,6 +456,10 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
             raise OSError(msg)
 
     @override
+    def remove(self, path: str) -> None:
+        default_storage.delete(path)
+
+    @override
     def list_all(self) -> list[MediaAssetDTO]:
         return [asset_dto(asset) for asset in MediaAsset.objects.all()]
 
@@ -483,12 +485,16 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
             uses[entry.cover_id].append(
                 MediaUseDTO(kind=MediaUseKind.COVER, entry=_entry_ref(entry))
             )
-        parts = Part.objects.filter(asset__in=assets).select_related("entry__type")
-        for part in parts:
-            use = MediaUseDTO(kind=MediaUseKind.PART, entry=_entry_ref(part.entry))
-            # An entry that shows a file in several parts uses it once.
-            if use not in uses[part.asset_id]:
-                uses[part.asset_id].append(use)
+        parted = (
+            Entry.objects.filter(parts__asset__in=assets)
+            .annotate(file_id=F("parts__asset"))
+            .select_related("type")
+            .distinct()
+        )
+        for entry in parted:
+            uses[entry.file_id].append(
+                MediaUseDTO(kind=MediaUseKind.PART, entry=_entry_ref(entry))
+            )
         for profile in Profile.objects.filter(photo__in=assets):
             uses[profile.photo_id].append(MediaUseDTO(kind=MediaUseKind.PHOTO))
         for profile in Profile.objects.filter(button__in=assets):
@@ -503,13 +509,11 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
         ]
 
     @override
-    def delete(self, paths: Collection[str]) -> None:
+    def delete(self, paths: Collection[str]) -> list[str]:
         assets = MediaAsset.objects.filter(file__in=paths)
         names = [name for asset in assets if (name := asset.file.name)]
         assets.delete()
-        for name in names:
-            # After commit: a rollback would bring back rows with no file.
-            transaction.on_commit(partial(default_storage.delete, name))
+        return names
 
 
 class ProfileRepository(ProfileRepositoryProtocol):

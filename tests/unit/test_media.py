@@ -1,4 +1,5 @@
 from unittest.mock import MagicMock
+from unittest.mock import call as call_to
 
 import pytest
 
@@ -22,10 +23,13 @@ def _file(path, *, used=False):
     return MediaFileDTO(asset=_asset(path), uses=uses)
 
 
-def _service(assets=(), pages=None):
+def _service(assets=(), *, pages=None, transaction=None):
     repo = MagicMock()
     repo.list_all.return_value = list(assets)
-    return MediaService(assets=repo, pages=pages or MagicMock()), repo
+    service = MediaService(
+        transaction=transaction or MagicMock(), assets=repo, pages=pages or MagicMock()
+    )
+    return service, repo
 
 
 def test_files_come_a_page_at_a_time():
@@ -81,12 +85,23 @@ def test_file_returns_the_file_with_its_uses():
 
 
 def test_delete_removes_files_nothing_uses():
-    service, repo = _service()
+    transaction = MagicMock()
+    service, repo = _service(transaction=transaction)
     repo.files.return_value = [_file("assets/a.png"), _file("assets/b.png")]
+    repo.delete.return_value = ["assets/a.png", "assets/b.png"]
 
     service.delete(["assets/a.png", "assets/b.png"])
 
+    transaction.atomic.assert_called_once_with()
     repo.delete.assert_called_once_with(["assets/a.png", "assets/b.png"])
+    repo.remove.assert_not_called()
+    for call in transaction.on_commit.call_args_list:
+        assert call.kwargs == {"robust": True}
+        call.args[0]()
+    assert repo.remove.call_args_list == [
+        call_to("assets/a.png"),
+        call_to("assets/b.png"),
+    ]
 
 
 def test_delete_removes_nothing_when_one_file_is_used():

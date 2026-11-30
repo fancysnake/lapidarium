@@ -637,16 +637,21 @@ def test_files_refuse_a_path_no_file_has():
         MediaAssetRepository().files(["assets/free.png", "assets/gone.png"])
 
 
-def test_deleting_files_removes_the_rows_and_the_stored_files(
-    media_root, django_capture_on_commit_callbacks
-):
+def test_deleting_files_removes_the_rows_and_returns_the_stored_names(media_root):
     for name in ("a.png", "b.png"):
         MediaAsset.objects.create(file=ContentFile(b"x", name=name))
     kept, gone = sorted(asset.file.name for asset in MediaAsset.objects.all())
 
-    with django_capture_on_commit_callbacks(execute=True):
-        MediaAssetRepository().delete([gone])
+    names = MediaAssetRepository().delete([gone])
 
+    assert names == [gone]
     assert [asset.file.name for asset in MediaAsset.objects.all()] == [kept]
-    assert (media_root / kept).exists()
-    assert not (media_root / gone).exists()
+    assert (media_root / gone).exists()
+
+
+def test_removing_a_stored_file_deletes_it(media_root):
+    name = MediaAsset.objects.create(file=ContentFile(b"x", name="a.png")).file.name
+
+    MediaAssetRepository().remove(name)
+
+    assert not (media_root / name).exists()

@@ -586,6 +586,9 @@ class MediaAssetRepositoryProtocol(Protocol):
     def write(self, path: str, *, content: bytes) -> None:
         """Store `content` under exactly `path`, replacing any file there."""
 
+    def remove(self, path: str) -> None:
+        """Delete the file stored under `path`."""
+
     def list_all(self) -> list[MediaAssetDTO]:
         """Return every asset, newest first."""
 
@@ -598,8 +601,8 @@ class MediaAssetRepositoryProtocol(Protocol):
     def files(self, paths: Collection[str]) -> list[MediaFileDTO]:
         """Return each asset with its uses; `NotFoundError` on a missing path."""
 
-    def delete(self, paths: Collection[str]) -> None:
-        """Delete the rows, and the stored files once the transaction commits."""
+    def delete(self, paths: Collection[str]) -> list[str]:
+        """Delete the rows and return their file names; files stay."""
 
 
 class AccountRepositoryProtocol(Protocol):

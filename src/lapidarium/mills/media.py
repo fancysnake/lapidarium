@@ -1,5 +1,6 @@
 """The media files as the content panel lists and changes them."""
 
+from functools import partial
 from typing import TYPE_CHECKING, override
 
 from lapidarium.mills.catalogue import page_of
@@ -15,12 +16,18 @@ if TYPE_CHECKING:
         PageCacheProtocol,
         UploadData,
     )
+    from lapidarium.pacts.db import TransactionProtocol
 
 
 class MediaService(MediaServiceProtocol):
     def __init__(
-        self, *, assets: MediaAssetRepositoryProtocol, pages: PageCacheProtocol
+        self,
+        *,
+        transaction: TransactionProtocol,
+        assets: MediaAssetRepositoryProtocol,
+        pages: PageCacheProtocol,
     ) -> None:
+        self._transaction = transaction
         self._assets = assets
         self._pages = pages
 
@@ -50,6 +57,10 @@ class MediaService(MediaServiceProtocol):
 
     @override
     def delete(self, paths: Collection[str]) -> None:
-        if used := [file for file in self._assets.files(paths) if file.uses]:
-            raise MediaInUseError(used)
-        self._assets.delete(paths)
+        with self._transaction.atomic():
+            if used := [file for file in self._assets.files(paths) if file.uses]:
+                raise MediaInUseError(used)
+            for name in self._assets.delete(paths):
+                # Storage is not transactional: a rollback keeps rows and files.
+                remove = partial(self._assets.remove, name)
+                self._transaction.on_commit(remove, robust=True)

@@ -4,6 +4,7 @@ from http import HTTPStatus
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
@@ -267,6 +268,32 @@ def test_deleting_removes_unused_files_and_their_stored_files(
         False,
     ]
     assert "The files are deleted." in staff.get(response["Location"]).text
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_file_the_storage_refuses_to_remove_does_not_keep_the_others(
+    staff, media_root, *, monkeypatch, caplog
+):
+    _upload(staff, "a.png")
+    _upload(staff, "b.png")
+    names = [asset.file.name for asset in MediaAsset.objects.all()]
+    delete = default_storage.delete
+    refused = []
+
+    def refuse_the_first(name):
+        if not refused:
+            refused.append(name)
+            raise OSError(name)
+        delete(name)
+
+    monkeypatch.setattr(default_storage, "delete", refuse_the_first)
+
+    response = staff.post("/panel/media/delete/", {"path": names})
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert not MediaAsset.objects.exists()
+    assert [name for name in names if (media_root / name).exists()] == refused
+    assert refused[0] in caplog.text
 
 
 @pytest.mark.usefixtures("demo")

@@ -186,7 +186,9 @@ class ContentServices(ContentServicesProtocol):
     @cached_property
     def media(self) -> MediaService:
         return MediaService(
-            assets=self._repositories.media_assets, pages=caches[PAGE_CACHE]
+            transaction=DjangoTransaction(),
+            assets=self._repositories.media_assets,
+            pages=caches[PAGE_CACHE],
         )
 
     @cached_property

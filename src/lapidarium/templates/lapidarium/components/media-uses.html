@@ -13,14 +13,10 @@
       {% elif use.kind == "friend" %}
         {% translate "Button of the friend:" %}
         <a href="{% url 'admin:lapidarium_db_friend_changelist' %}">{{ use.friend }}</a>
-      {% else %}
-        <a href="{% url 'admin:lapidarium_db_profile_changelist' %}">
-          {% if use.kind == "photo" %}
-            {% translate "The profile photo" %}
-          {% else %}
-            {% translate "The profile button" %}
-          {% endif %}
-        </a>
+      {% elif use.kind == "photo" %}
+        <a href="{% url 'admin:lapidarium_db_profile_changelist' %}">{% translate "The profile photo" %}</a>
+      {% elif use.kind == "button" %}
+        <a href="{% url 'admin:lapidarium_db_profile_changelist' %}">{% translate "The profile button" %}</a>
       {% endif %}
     </li>
   {% endfor %}
