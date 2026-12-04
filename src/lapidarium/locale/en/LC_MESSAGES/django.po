@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 19:52+0100\n"
+"POT-Creation-Date: 2026-12-04 23:00+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -114,6 +114,15 @@ msgid "Alt text"
 msgstr ""
 
 msgid "Required for images; for memes, transcribe the text."
+msgstr ""
+
+msgid "New folder"
+msgstr ""
+
+msgid "Lowercase letters, digits, hyphens and underscores. The name becomes a part of the address of each file in the folder."
+msgstr ""
+
+msgid "The path of the folder would be too long. Use a shorter name."
 msgstr ""
 
 msgid "That was a lot of tries in a short time. Please wait a while and try again."
@@ -794,6 +803,19 @@ msgstr ""
 msgid "Paste this into your site:"
 msgstr ""
 
+#, python-format
+msgid "Select %(name)s"
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "The top level"
+msgstr ""
+
 msgid "Cover of the entry:"
 msgstr ""
 
@@ -1052,9 +1074,6 @@ msgstr[1] ""
 msgid "I agree to these effects"
 msgstr ""
 
-msgid "Preview"
-msgstr ""
-
 msgid "Save"
 msgstr ""
 
@@ -1124,6 +1143,9 @@ msgstr ""
 msgid "No entry uses this field. It can be removed or change its kind."
 msgstr ""
 
+msgid "Folders"
+msgstr ""
+
 #, python-format
 msgid "%(counter)s file."
 msgid_plural "%(counter)s files."
@@ -1148,14 +1170,22 @@ msgstr ""
 msgid "Nothing is deleted: no file was selected."
 msgstr ""
 
+msgid "The files are moved. Their addresses changed with them."
+msgstr ""
+
+msgid "Nothing is moved: no file was selected."
+msgstr ""
+
+msgid "The folder is deleted."
+msgstr ""
+
+msgid "The folder is not deleted: it is not empty. Move or delete what it holds first."
+msgstr ""
+
+msgid "Create the folder"
+msgstr ""
+
 msgid "Upload the file"
-msgstr ""
-
-msgid "Select"
-msgstr ""
-
-#, python-format
-msgid "Select %(name)s"
 msgstr ""
 
 #, python-format
@@ -1168,10 +1198,28 @@ msgstr ""
 msgid "A file that something uses is not deleted. Open a file to see where it is used."
 msgstr ""
 
+msgid "Move the selected files to"
+msgstr ""
+
+msgid "Move"
+msgstr ""
+
+msgid "No file in this folder. Upload one above, or move files here from another folder."
+msgstr ""
+
+msgid "Delete this folder"
+msgstr ""
+
 msgid "No file yet. Upload the first one above."
 msgstr ""
 
-msgid "Back to the media"
+msgid "Back to its folder"
+msgstr ""
+
+msgid "Move the file to"
+msgstr ""
+
+msgid "The address of the file changes. Every place that uses the file keeps it."
 msgstr ""
 
 msgid "Where the file is used"
@@ -1193,6 +1241,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Take each file out of these places first, then delete it."
+msgstr ""
+
+msgid "Back to the media"
+msgstr ""
+
+msgid "Nothing is moved"
+msgstr ""
+
+#, python-format
+msgid "%(counter)s file would take an address that is in use:"
+msgid_plural "%(counter)s files would take an address that is in use:"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "A folder holds one file of each name. Move these files to another folder, or delete the file that has the name."
+msgstr ""
+
+#, python-format
+msgid "%(counter)s file would get an address that is too long:"
+msgid_plural "%(counter)s files would get an address that is too long:"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Move these files to a folder with a shorter path."
 msgstr ""
 
 msgid "No cover, part, profile photo or button uses these files. A link typed by hand into a text is not counted."

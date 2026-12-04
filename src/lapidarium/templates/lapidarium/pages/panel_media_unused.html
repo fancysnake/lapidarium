@@ -34,7 +34,7 @@
           </tbody>
         </table>
       </div>
-      <form id="media-delete" method="post" action="{% url 'panel_media_unused' %}">
+      <form id="media-selected" method="post" action="{% url 'panel_media_unused' %}">
         {% csrf_token %}
         <button class="btn" type="submit">{% translate "Delete the selected files" %}</button>
       </form>

@@ -1,4 +1,4 @@
-"""The content panel's Media pages: staff list, upload, describe and delete files."""
+"""The content panel's Media pages: folders, uploads, alt texts, moves and deletes."""
 
 from http import HTTPStatus
 
@@ -8,7 +8,7 @@ from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
-from lapidarium.links.db.django.models import Friend, MediaAsset, Profile
+from lapidarium.links.db.django.models import Friend, MediaAsset, MediaFolder, Profile
 from lapidarium.pacts.media import MediaUseKind
 from lapidarium.specs import PANEL_PAGE_SIZE
 
@@ -21,18 +21,26 @@ _PNG = (
 )
 
 
+@pytest.fixture(name="staff_user")
+def staff_user_fixture():
+    return get_user_model().objects.create_user("helper", password="pw", is_staff=True)
+
+
 @pytest.fixture(name="staff")
-def staff_fixture(browser):
-    browser.force_login(
-        get_user_model().objects.create_user("helper", password="pw", is_staff=True)
-    )
+def staff_fixture(browser, staff_user):
+    browser.force_login(staff_user)
     return browser
 
 
-def _upload(client, name="cover.png", *, alt="A moose"):
+def _upload(client, name="cover.png", *, alt="A moose", folder=""):
     return client.post(
-        "/panel/media/", {"file": SimpleUploadedFile(name, _PNG), "alt": alt}
+        f"/panel/media/?folder={folder}",
+        {"file": SimpleUploadedFile(name, _PNG), "alt": alt},
     )
+
+
+def _folders():
+    return sorted(MediaFolder.objects.values_list("path", flat=True))
 
 
 def test_the_media_page_is_for_staff(browser):
@@ -46,10 +54,14 @@ def test_the_media_page_of_a_site_without_files_says_so(staff):
     response = staff.get("/panel/media/")
 
     assert response.status_code == HTTPStatus.OK
-    files = response.context["files"]
+    folder = response.context["folder"]
+    assert (folder.path, folder.folders) == ("", ())
+    files = folder.files
     assert (files.rows, files.page, files.pages, files.total) == ((), 1, 1, 0)
+    assert response.context["folders"] == ()
     assert not response.context["saved"]
     assert not response.context["upload"].is_bound
+    assert not response.context["new_folder"].is_bound
     assert "No file yet." in response.text
     assert 'aria-current="page">Media</a>' in response.text
 
@@ -60,7 +72,7 @@ def test_the_media_page_lists_the_newest_file_first(staff):
 
     response = staff.get("/panel/media/")
 
-    rows = response.context["files"].rows
+    rows = response.context["folder"].files.rows
     cover, rules = (MediaAsset.objects.get(alt=alt) for alt in ("A moose", ""))
     assert [(row.path, row.url, row.alt) for row in rows] == [
         (cover.file.name, cover.file.url, "A moose"),
@@ -77,15 +89,14 @@ def test_the_media_page_lists_the_newest_file_first(staff):
     assert 'maxlength="510"' in response.text
 
 
-def test_an_upload_stores_the_file_and_returns_to_the_first_page(staff):
+def test_an_upload_at_the_top_level_stores_the_file_there(staff):
     response = _upload(staff)
 
     assert response.status_code == HTTPStatus.FOUND
     assert response["Location"] == "/panel/media/?saved=file"
     asset = MediaAsset.objects.get()
     assert asset.alt == "A moose"
-    assert asset.file.name.startswith("assets/")
-    assert asset.file.name.endswith("/cover.png")
+    assert asset.file.name == "cover.png"
     assert asset.file.read() == _PNG
     saved = staff.get(response["Location"])
     assert saved.context["saved"] == "file"
@@ -154,23 +165,23 @@ def test_alt_text_is_saved_by_post_only(staff):
 
 def test_files_stored_in_the_same_instant_list_the_last_stored_first(staff):
     MediaAsset.objects.bulk_create(
-        MediaAsset(file=f"assets/{name}.png") for name in ("first", "second")
+        MediaAsset(file=f"{name}.png") for name in ("first", "second")
     )
     MediaAsset.objects.update(created_at=timezone.now())
 
-    rows = staff.get("/panel/media/").context["files"].rows
+    rows = staff.get("/panel/media/").context["folder"].files.rows
 
-    assert [row.path for row in rows] == ["assets/second.png", "assets/first.png"]
+    assert [row.path for row in rows] == ["second.png", "first.png"]
 
 
 def test_the_media_page_comes_a_page_at_a_time(staff):
     MediaAsset.objects.bulk_create(
-        MediaAsset(file=f"assets/{index}.png") for index in range(PANEL_PAGE_SIZE + 1)
+        MediaAsset(file=f"{index}.png") for index in range(PANEL_PAGE_SIZE + 1)
     )
 
     response = staff.get("/panel/media/?page=2")
 
-    files = response.context["files"]
+    files = response.context["folder"].files
     assert (len(files.rows), files.page, files.pages) == (1, 2, 2)
     assert 'rel="prev"' in response.text
 
@@ -442,3 +453,386 @@ def test_deleting_takes_a_post(staff):
     assert (
         staff.get("/panel/media/delete/").status_code == HTTPStatus.METHOD_NOT_ALLOWED
     )
+
+
+def test_a_new_folder_opens_once_it_is_made(staff):
+    response = staff.post("/panel/media/", {"name": "music"})
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"] == "/panel/media/?folder=music"
+    assert _folders() == ["music"]
+    opened = staff.get(response["Location"])
+    folder = opened.context["folder"]
+    assert (folder.path, folder.folders) == ("music", ())
+    assert folder.files.total == 0
+    assert opened.context["folders"] == ("music",)
+    assert '<h1 class="panel-title">music</h1>' in opened.text
+    assert "No file in this folder." in opened.text
+    assert 'action="/panel/media/folder/delete/"' in opened.text
+
+
+def test_a_folder_is_made_inside_the_open_folder(staff):
+    staff.post("/panel/media/", {"name": "music"})
+
+    response = staff.post("/panel/media/?folder=music", {"name": "covers"})
+
+    assert response["Location"] == "/panel/media/?folder=music%2Fcovers"
+    assert _folders() == ["music", "music/covers"]
+    inner = staff.get(response["Location"])
+    assert '<a href="?folder=music"' in inner.text
+    assert 'aria-current="page">covers</a>' in inner.text
+    outer = staff.get("/panel/media/?folder=music")
+    assert outer.context["folder"].folders == ("music/covers",)
+    assert 'href="?folder=music%2Fcovers">covers/</a>' in outer.text
+    assert 'action="/panel/media/folder/delete/"' not in outer.text
+
+
+def test_making_a_folder_that_exists_opens_it(staff):
+    staff.post("/panel/media/", {"name": "music"})
+
+    response = staff.post("/panel/media/", {"name": "music"})
+
+    assert response["Location"] == "/panel/media/?folder=music"
+    assert _folders() == ["music"]
+
+
+@pytest.mark.parametrize("name", ("Music", "żółw", "a/b", "-a", "a b", "a" * 51, ""))
+def test_a_folder_name_that_does_not_fit_an_address_keeps_the_form(staff, name):
+    response = staff.post("/panel/media/", {"name": name})
+
+    assert response.status_code == HTTPStatus.OK
+    assert list(response.context["new_folder"].errors) == ["name"]
+    assert not response.context["upload"].is_bound
+    assert not MediaFolder.objects.exists()
+
+
+def test_a_folder_is_not_made_where_folders_are_too_deep(staff):
+    deep = "/".join(["a" * 49, "b" * 49])
+    MediaFolder.objects.create(path=deep)
+
+    response = staff.post(f"/panel/media/?folder={deep}", {"name": "c"})
+
+    assert response.context["new_folder"].errors == {
+        "name": ["The path of the folder would be too long. Use a shorter name."]
+    }
+    assert _folders() == [deep]
+
+
+@pytest.mark.parametrize("data", ({}, {"name": "covers"}))
+def test_there_is_no_page_for_a_folder_that_was_never_made(staff, data):
+    get = staff.get("/panel/media/?folder=music")
+    post = staff.post(
+        "/panel/media/?folder=music",
+        data or {"file": SimpleUploadedFile("a.png", _PNG), "alt": ""},
+    )
+
+    assert (get.status_code, post.status_code) == (HTTPStatus.NOT_FOUND,) * 2
+    assert not MediaFolder.objects.exists()
+    assert not MediaAsset.objects.exists()
+
+
+def test_an_upload_lands_in_the_open_folder(staff, media_root):
+    staff.post("/panel/media/", {"name": "music"})
+
+    response = _upload(staff, folder="music")
+
+    assert response["Location"] == "/panel/media/?folder=music&saved=file"
+    asset = MediaAsset.objects.get()
+    assert asset.file.name == "music/cover.png"
+    assert asset.file.url == "/media/music/cover.png"
+    assert (media_root / "music" / "cover.png").read_bytes() == _PNG
+    assert "The file is uploaded." in staff.get(response["Location"]).text
+
+
+def test_a_second_upload_of_a_name_gets_a_name_of_its_own(staff):
+    _upload(staff)
+    _upload(staff)
+
+    first, second = sorted(asset.file.name for asset in MediaAsset.objects.all())
+    assert first == "cover.png"
+    assert second.startswith("cover_")
+
+
+def test_a_folder_shows_only_what_it_holds(staff):
+    staff.post("/panel/media/", {"name": "music"})
+    _upload(staff, "top.png")
+    _upload(staff, "inside.png", folder="music")
+
+    top = staff.get("/panel/media/")
+    music = staff.get("/panel/media/?folder=music")
+
+    assert [row.path for row in top.context["folder"].files.rows] == ["top.png"]
+    assert top.context["folder"].folders == ("music",)
+    assert [row.path for row in music.context["folder"].files.rows] == [
+        "music/inside.png"
+    ]
+    assert '<input type="hidden" name="folder" value="music">' in music.text
+    assert 'formaction="/panel/media/move/"' in music.text
+    assert '<option value="">The top level</option>' in music.text
+    assert '<option value="music">music</option>' in top.text
+    assert '<option value="music">music</option>' not in music.text
+
+
+def test_the_top_level_offers_no_move_while_there_is_no_folder(staff):
+    _upload(staff)
+
+    assert 'formaction="/panel/media/move/"' not in staff.get("/panel/media/").text
+
+
+def test_a_file_stored_from_the_admin_shows_its_month_folders(staff):
+    asset = MediaAsset.objects.create(file=SimpleUploadedFile("cover.png", _PNG))
+    year, month = asset.file.name.split("/")[1:3]
+
+    response = staff.get(f"/panel/media/?folder=assets/{year}/{month}")
+
+    assert response.context["folders"] == (
+        "assets",
+        f"assets/{year}",
+        f"assets/{year}/{month}",
+    )
+    assert [row.path for row in response.context["folder"].files.rows] == [
+        asset.file.name
+    ]
+    assert staff.get("/panel/media/").context["folder"].folders == ("assets",)
+
+
+def test_moving_files_changes_their_addresses_and_keeps_their_uses(
+    staff, media_root, *, django_capture_on_commit_callbacks
+):
+    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/?folder=music", {"name": "covers"})
+    _upload(staff, "a.png")
+    _upload(staff, "b.png")
+    _upload(staff, "kept.png")
+    button = MediaAsset.objects.get(file="a.png")
+    friend = Friend.objects.create(
+        name="Ada", url="https://ada.example.org", button=button
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = staff.post(
+            "/panel/media/move/",
+            {"path": ["a.png", "b.png"], "to": "music/covers", "folder": ""},
+        )
+
+    assert response.status_code == HTTPStatus.FOUND
+    assert response["Location"] == "/panel/media/?saved=moved"
+    assert sorted(asset.file.name for asset in MediaAsset.objects.all()) == [
+        "kept.png",
+        "music/covers/a.png",
+        "music/covers/b.png",
+    ]
+    friend.refresh_from_db()
+    assert friend.button.pk == button.pk
+    assert friend.button.file.url == "/media/music/covers/a.png"
+    assert (media_root / "music/covers/a.png").read_bytes() == _PNG
+    assert [
+        (media_root / name).exists() for name in ("a.png", "b.png", "kept.png")
+    ] == [False, False, True]
+    assert "The files are moved." in staff.get(response["Location"]).text
+
+
+def test_a_month_folder_emptied_by_a_move_can_be_deleted(
+    staff, *, django_capture_on_commit_callbacks
+):
+    asset = MediaAsset.objects.create(file=SimpleUploadedFile("cover.png", _PNG))
+    month = asset.file.name.rpartition("/")[0]
+    staff.post("/panel/media/", {"name": "music"})
+
+    with django_capture_on_commit_callbacks(execute=True):
+        moved = staff.post(
+            "/panel/media/move/",
+            {"path": [asset.file.name], "to": "music", "folder": month},
+        )
+    deleted = staff.post("/panel/media/folder/delete/", {"path": month})
+
+    assert (
+        moved["Location"]
+        == f"/panel/media/?folder={month.replace('/', '%2F')}&saved=moved"
+    )
+    year = month.rpartition("/")[0]
+    assert (
+        deleted["Location"]
+        == f"/panel/media/?folder={year.replace('/', '%2F')}&saved=folder"
+    )
+    assert _folders() == ["assets", year, "music"]
+    assert "The folder is deleted." in staff.get(deleted["Location"]).text
+
+
+def test_moving_with_no_file_selected_says_so(staff):
+    staff.post("/panel/media/", {"name": "music"})
+
+    response = staff.post("/panel/media/move/", {"to": "", "folder": "music"})
+
+    assert response["Location"] == "/panel/media/?folder=music&saved=unmoved"
+    assert (
+        "Nothing is moved: no file was selected." in staff.get(
+            response["Location"]
+        ).text
+    )
+
+
+def test_moving_is_refused_for_every_file_when_a_name_is_taken(staff, media_root):
+    staff.post("/panel/media/", {"name": "music"})
+    _upload(staff, "a.png", folder="music")
+    _upload(staff, "a.png")
+    _upload(staff, "b.png")
+
+    response = staff.post(
+        "/panel/media/move/", {"path": ["a.png", "b.png"], "to": "music", "folder": ""}
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert (response.context["taken"], response.context["too_long"]) == (
+        ("music/a.png",),
+        (),
+    )
+    assert response.context["back"] == "/panel/media/"
+    assert response.context["section"] == "media"
+    assert "Nothing is moved" in response.text
+    assert "1 file would take an address that is in use:" in response.text
+    assert "<li>music/a.png</li>" in response.text
+    assert sorted(asset.file.name for asset in MediaAsset.objects.all()) == [
+        "a.png",
+        "b.png",
+        "music/a.png",
+    ]
+    assert not (media_root / "music" / "b.png").exists()
+
+
+def test_moving_is_refused_when_an_address_would_be_too_long(staff):
+    staff.post("/panel/media/", {"name": "music"})
+    name = "a" * 250 + ".png"
+    MediaAsset.objects.create(file=name)
+
+    response = staff.post(
+        "/panel/media/move/", {"path": [name], "to": "music", "folder": ""}
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.context["too_long"] == (f"music/{name}",)
+    assert "1 file would get an address that is too long:" in response.text
+    assert MediaAsset.objects.get().file.name == name
+
+
+@pytest.mark.parametrize(("path", "to"), (("gone.png", ""), ("a.png", "gone")))
+def test_moving_an_unknown_file_or_into_an_unknown_folder_is_not_found(
+    staff, *, path, to
+):
+    staff.post("/panel/media/", {"name": "music"})
+    _upload(staff, "a.png", folder="music")
+
+    response = staff.post(
+        "/panel/media/move/", {"path": [f"music/{path}"], "to": to, "folder": "music"}
+    )
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert MediaAsset.objects.get().file.name == "music/a.png"
+
+
+@pytest.mark.parametrize("url", ("/panel/media/move/", "/panel/media/folder/delete/"))
+def test_moving_and_deleting_a_folder_are_for_staff_and_take_a_post(
+    browser, staff_user, *, url
+):
+    anonymous = browser.post(url, {"path": "music"})
+    browser.force_login(staff_user)
+
+    assert anonymous.status_code == HTTPStatus.FOUND
+    assert anonymous["Location"].startswith("/admin/login/")
+    assert browser.get(url).status_code == HTTPStatus.METHOD_NOT_ALLOWED
+
+
+def test_a_folder_that_holds_something_is_not_deleted(staff):
+    staff.post("/panel/media/", {"name": "music"})
+    _upload(staff, folder="music")
+
+    response = staff.post("/panel/media/folder/delete/", {"path": "music"})
+
+    assert response["Location"] == "/panel/media/?folder=music&saved=full"
+    assert _folders() == ["music"]
+    assert (
+        "The folder is not deleted: it is not empty." in staff.get(
+            response["Location"]
+        ).text
+    )
+
+
+@pytest.mark.parametrize("path", ("", "gone"))
+def test_there_is_no_folder_to_delete_at_the_top_or_at_an_unknown_path(staff, path):
+    response = staff.post("/panel/media/folder/delete/", {"path": path})
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_a_row_in_a_folder_saves_its_alt_text_and_returns_to_the_folder(staff):
+    staff.post("/panel/media/", {"name": "music"})
+    _upload(staff, alt="", folder="music")
+
+    response = staff.post(
+        "/panel/media/alt/",
+        {"path": "music/cover.png", "alt": "A moose", "page": "1", "folder": "music"},
+    )
+
+    assert response["Location"] == "/panel/media/?folder=music&page=1&saved=alt"
+    assert MediaAsset.objects.get().alt == "A moose"
+
+
+def test_deleting_from_a_folder_returns_to_it(
+    staff, *, django_capture_on_commit_callbacks
+):
+    staff.post("/panel/media/", {"name": "music"})
+    _upload(staff, folder="music")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = staff.post(
+            "/panel/media/delete/", {"path": ["music/cover.png"], "folder": "music"}
+        )
+
+    assert response["Location"] == "/panel/media/?folder=music&saved=deleted"
+    assert not MediaAsset.objects.exists()
+    assert _folders() == ["music"]
+
+
+def test_the_file_page_offers_to_move_the_file_and_leads_back_to_its_folder(staff):
+    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/", {"name": "logos"})
+    _upload(staff, folder="music")
+
+    response = staff.get("/panel/media/file/music/cover.png")
+
+    assert response.context["folders"] == ("logos", "music")
+    assert response.context["back"] == "/panel/media/?folder=music"
+    assert (
+        '<a href="/panel/media/?folder=music">Back to its folder</a>' in response.text
+    )
+    assert 'action="/panel/media/move/"' in response.text
+    assert '<input type="hidden" name="folder" value="music">' in response.text
+    assert '<option value="">The top level</option>' in response.text
+    assert '<option value="logos">logos</option>' in response.text
+    assert '<option value="music">music</option>' not in response.text
+
+
+def test_the_file_page_offers_no_move_while_there_is_nowhere_to_move_to(staff):
+    _upload(staff)
+
+    response = staff.get("/panel/media/file/cover.png")
+
+    assert response.context["back"] == "/panel/media/"
+    assert 'action="/panel/media/move/"' not in response.text
+
+
+def test_a_folder_stays_once_its_last_file_is_deleted(
+    staff, *, django_capture_on_commit_callbacks
+):
+    asset = MediaAsset.objects.create(file=SimpleUploadedFile("cover.png", _PNG))
+    month = asset.file.name.rpartition("/")[0]
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = staff.post(
+            "/panel/media/delete/", {"path": [asset.file.name], "folder": month}
+        )
+
+    opened = staff.get(response["Location"])
+    assert opened.status_code == HTTPStatus.OK
+    assert opened.context["folder"].path == month
+    assert "The files are deleted." in opened.text

@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from django import forms
+from django.core.validators import MaxLengthValidator
 from django.utils.translation import gettext_lazy as _
 
 from lapidarium.pacts.content import (
@@ -34,6 +35,7 @@ _MESSAGE_MAX_LENGTH = 5000
 # The longest address the profile column stores.
 _EMAIL_MAX_LENGTH = 254
 _NAME_MAX_LENGTH = 100
+_FOLDER_NAME_MAX_LENGTH = 50
 _PART_CHOICES = enum_choices(PartKind)
 _FIELD = "field_"
 _KIND = "kind_"
@@ -324,9 +326,38 @@ class UploadForm(forms.Form):
         widget=_text(),
     )
 
-    def to_data(self) -> UploadData:
+    def to_data(self, folder: str) -> UploadData:
         file = self.cleaned_data["file"]
-        return {"name": file.name, "content": file, "alt": self.cleaned_data["alt"]}
+        return {
+            "folder": folder,
+            "name": file.name,
+            "content": file,
+            "alt": self.cleaned_data["alt"],
+        }
+
+
+class FolderForm(forms.Form):
+    """The name of a new folder inside the folder at `parent`."""
+
+    name = forms.RegexField(
+        label=_("New folder"),
+        regex=r"^[a-z0-9][a-z0-9_-]*$",
+        max_length=_FOLDER_NAME_MAX_LENGTH,
+        help_text=_(
+            "Lowercase letters, digits, hyphens and underscores. "
+            "The name becomes a part of the address of each file in the folder."
+        ),
+        widget=_text(),
+    )
+
+    def __init__(self, data: QueryDict | None, *, parent: str) -> None:
+        super().__init__(data)
+        # Folders keep to a part of the path, so a file name still fits after them.
+        room = MaxLengthValidator(
+            max(SHORT_LENGTH - len(parent) - 1, 0),
+            _("The path of the folder would be too long. Use a shorter name."),
+        )
+        self.fields["name"].validators.append(room)
 
 
 class AltForm(forms.Form):
@@ -334,4 +365,5 @@ class AltForm(forms.Form):
 
     path = forms.CharField(label=_("File"))
     alt = forms.CharField(label=_("Alt text"), max_length=ALT_LENGTH, required=False)
+    folder = forms.CharField(required=False)
     page = forms.IntegerField(min_value=1)

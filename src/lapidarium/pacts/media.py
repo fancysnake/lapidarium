@@ -1,7 +1,7 @@
 """What the content panel shows of the media files."""
 
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
@@ -20,6 +20,19 @@ class MediaListDTO(BaseModel):
     page: int
     pages: int
     total: int
+
+
+class MediaFolderDTO(BaseModel):
+    """What one folder holds; the folder with the empty path holds the top level.
+
+    `folders` are the folders directly inside it.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    path: str
+    folders: tuple[str, ...]
+    files: MediaListDTO
 
 
 class MediaUseKind(StrEnum):
@@ -59,3 +72,34 @@ class MediaInUseError(Exception):
     def __init__(self, files: Sequence[MediaFileDTO]) -> None:
         super().__init__(", ".join(file.asset.path for file in files))
         self.files = tuple(files)
+
+
+class MediaMoveError(Exception):
+    """A move that would lose a file or give one a path that does not fit.
+
+    `taken` are the paths another file already has, or that two of the moved
+    files would share; `too_long` are the paths past the length limit.
+    """
+
+    def __init__(self, *, taken: Sequence[str], too_long: Sequence[str]) -> None:
+        super().__init__(", ".join((*taken, *too_long)))
+        self.taken = tuple(taken)
+        self.too_long = tuple(too_long)
+
+
+class FolderNotEmptyError(Exception):
+    """A delete of a folder that still holds a file or a folder."""
+
+
+class MediaFolderRepositoryProtocol(Protocol):
+    def list_all(self) -> list[str]:
+        """Return the path of every folder, sorted.
+
+        A folder exists when it was added or when a file sits in it or below it.
+        """
+
+    def add(self, path: str) -> None:
+        """Keep the folder and every folder above it, with or without files."""
+
+    def delete(self, path: str) -> None:
+        """Stop keeping the one folder; `NotFoundError` when it was not added."""

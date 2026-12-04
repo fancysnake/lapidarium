@@ -260,12 +260,12 @@ def test_write_without_showcases_removes_their_file(bundle_dir):
 
 
 def test_read_refuses_a_format_it_does_not_know(tmp_path):
-    (tmp_path / "lapidarium.yaml").write_text("format: 3\n", encoding="utf-8")
+    (tmp_path / "lapidarium.yaml").write_text("format: 4\n", encoding="utf-8")
 
     with pytest.raises(BundleValidationError) as caught:
         ContentFilesStore().read(tmp_path)
 
-    assert caught.value.errors == {"lapidarium.yaml": ["Expected format 2."]}
+    assert caught.value.errors == {"lapidarium.yaml": ["Expected format 3."]}
 
 
 def test_read_requires_a_manifest(tmp_path):
@@ -307,18 +307,21 @@ def test_read_reports_every_broken_file(bundle_dir):
     }
 
 
+_EMPTY = {
+    "profile": None,
+    "links": [],
+    "friends": [],
+    "showcases": [],
+    "types": [],
+    "entries": [],
+    "assets": [],
+}
+
+
 def test_read_of_an_empty_bundle(tmp_path):
     (tmp_path / "lapidarium.yaml").write_text("format: 1\n", encoding="utf-8")
 
-    assert ContentFilesStore().read(tmp_path) == {
-        "profile": None,
-        "links": [],
-        "friends": [],
-        "showcases": [],
-        "types": [],
-        "entries": [],
-        "assets": [],
-    }
+    assert ContentFilesStore().read(tmp_path) == _EMPTY
 
 
 def test_read_takes_format_one_and_drops_its_layout_setting(tmp_path):
@@ -334,3 +337,62 @@ def test_read_takes_format_one_and_drops_its_layout_setting(tmp_path):
 
     assert [entry_type["key"] for entry_type in types] == ["song"]
     assert "layout" not in types[0]
+
+
+def test_write_keeps_every_file_under_assets_whatever_its_folder(tmp_path):
+    store = ContentFilesStore()
+    bundle = {
+        **_EMPTY,
+        "assets": [
+            {"path": "music/covers/moose.svg", "alt": "A moose", "content": b"<svg/>"},
+            {"path": "top.txt", "alt": "", "content": b"top"},
+        ],
+    }
+
+    store.write(tmp_path, bundle)
+
+    assert (tmp_path / "lapidarium.yaml").read_text(encoding="utf-8") == "format: 3\n"
+    assert (tmp_path / "assets/music/covers/moose.svg").read_bytes() == b"<svg/>"
+    assert (tmp_path / "assets/top.txt").read_bytes() == b"top"
+    assert store.read(tmp_path) == bundle
+
+
+@pytest.mark.parametrize("version", (1, 2))
+def test_read_of_an_older_format_takes_files_at_their_own_path(tmp_path, version):
+    (tmp_path / "lapidarium.yaml").write_text(f"format: {version}\n", encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "moose.svg").write_bytes(b"<svg/>")
+    (tmp_path / "assets.yaml").write_text(
+        "- {path: assets/moose.svg, alt: A moose}\n", encoding="utf-8"
+    )
+
+    assert ContentFilesStore().read(tmp_path)["assets"] == [
+        {"path": "assets/moose.svg", "alt": "A moose", "content": b"<svg/>"}
+    ]
+
+
+def test_read_of_an_older_format_refuses_a_file_outside_assets(tmp_path):
+    (tmp_path / "lapidarium.yaml").write_text("format: 2\n", encoding="utf-8")
+    (tmp_path / "assets.yaml").write_text("- {path: types/x.yaml}\n", encoding="utf-8")
+
+    with pytest.raises(BundleValidationError) as caught:
+        ContentFilesStore().read(tmp_path)
+
+    assert caught.value.errors == {
+        "assets.yaml": ["Asset paths stay under assets/, got 'types/x.yaml'."]
+    }
+
+
+@pytest.mark.parametrize("path", ("../secret.txt", "/etc/passwd", ""))
+def test_read_refuses_a_file_outside_the_assets_folder(tmp_path, path):
+    (tmp_path / "lapidarium.yaml").write_text("format: 3\n", encoding="utf-8")
+    (tmp_path / "assets.yaml").write_text(
+        f"- {{path: '{path}', alt: ''}}\n", encoding="utf-8"
+    )
+
+    with pytest.raises(BundleValidationError) as caught:
+        ContentFilesStore().read(tmp_path)
+
+    assert caught.value.errors == {
+        "assets.yaml": [f"Asset paths stay under assets/, got {path!r}."]
+    }

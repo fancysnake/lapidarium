@@ -43,6 +43,11 @@ All notable changes to this project are documented here. The format follows
   the upload storage. Each file has a page that lists every place it is used.
   The panel refuses to delete a used file, deletes none of the selected files
   then, and lists the uses.
+- The Media page keeps files in folders that staff make, nest and delete. A
+  file's address holds its folder path. Staff move one file or several into a
+  folder; every cover, part, photo and button keeps its file, and the old
+  address stops working. A panel upload lands in the open folder. Folders of
+  the upload months show as ordinary folders.
 - The Media page links to a list of the files nothing uses, where staff tick
   files and delete them together.
 
@@ -51,8 +56,11 @@ All notable changes to this project are documented here. The format follows
 - An entry's page takes its shape from its own parts: players on top when it
   starts with audio or video, a grid when it holds only images, text first
   otherwise. A type's list is a grid while every entry holds only images.
-- The export format is version 2. Version 1 files still import; their
-  `layout` type setting is ignored.
+- The export format is version 3: files sit under `assets/` at their path,
+  whatever their folder. Versions 1 and 2 still import; the `layout` type
+  setting of version 1 is ignored.
+- A panel upload lands in the open folder of the Media page, not in a folder
+  named after the month. An admin upload still lands in the month folder.
 - Every staff account can use all of the content panel. No type can take the
   route `panel`.
 - The content panel has its own look, which no theme changes, and four pages.

@@ -1,0 +1,39 @@
+{% extends "lapidarium/panel_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Media" %} · {{ site_name }}{% endblock title %}
+{% block main %}
+  <main class="panel-main">
+    <section class="notice" role="alert" aria-labelledby="refused-title">
+      <h1 class="section-title" id="refused-title">{% translate "Nothing is moved" %}</h1>
+      {% if taken %}
+        <p>
+          {% blocktranslate count counter=taken|length trimmed %}
+            {{ counter }} file would take an address that is in use:
+          {% plural %}
+            {{ counter }} files would take an address that is in use:
+          {% endblocktranslate %}
+        </p>
+        <ul>
+          {% for path in taken %}<li>{{ path }}</li>{% endfor %}
+        </ul>
+        <p>{% translate "A folder holds one file of each name. Move these files to another folder, or delete the file that has the name." %}</p>
+      {% endif %}
+      {% if too_long %}
+        <p>
+          {% blocktranslate count counter=too_long|length trimmed %}
+            {{ counter }} file would get an address that is too long:
+          {% plural %}
+            {{ counter }} files would get an address that is too long:
+          {% endblocktranslate %}
+        </p>
+        <ul>
+          {% for path in too_long %}<li>{{ path }}</li>{% endfor %}
+        </ul>
+        <p>{% translate "Move these files to a folder with a shorter path." %}</p>
+      {% endif %}
+      <p>
+        <a href="{{ back }}">{% translate "Back to the media" %}</a>
+      </p>
+    </section>
+  </main>
+{% endblock main %}

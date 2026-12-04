@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import posixpath
 from collections import defaultdict
 from typing import TYPE_CHECKING, override
 
 from django.contrib.auth import get_user_model
-from django.core.files.base import ContentFile, File
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db.models import Count, F, Prefetch, QuerySet
 
@@ -19,6 +20,7 @@ from lapidarium.links.db.django.models import (
     Link,
     Maintenance,
     MediaAsset,
+    MediaFolder,
     Part,
     Profile,
     Relation,
@@ -29,6 +31,7 @@ from lapidarium.links.db.django.models import (
 )
 from lapidarium.pacts.catalogue import ExternalItemDTO, ExternalItemRepositoryProtocol
 from lapidarium.pacts.content import (
+    PATH_LENGTH,
     AccountRepositoryProtocol,
     AssetData,
     DoorPick,
@@ -53,7 +56,12 @@ from lapidarium.pacts.content import (
     UrlKind,
 )
 from lapidarium.pacts.maintenance import MaintenanceDTO, MaintenanceRepositoryProtocol
-from lapidarium.pacts.media import MediaFileDTO, MediaUseDTO, MediaUseKind
+from lapidarium.pacts.media import (
+    MediaFileDTO,
+    MediaFolderRepositoryProtocol,
+    MediaUseDTO,
+    MediaUseKind,
+)
 from lapidarium.pacts.site import (
     FriendDTO,
     LinkDTO,
@@ -484,9 +492,17 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
 
     @override
     def add(self, data: UploadData) -> None:
-        MediaAsset.objects.create(
-            file=File(data["content"], name=data["name"]), alt=data["alt"]
+        # The storage cleans the name and picks a free one in the folder.
+        name = default_storage.generate_filename(
+            posixpath.join(data["folder"], data["name"])
         )
+        stored = default_storage.save(name, data["content"], max_length=PATH_LENGTH)
+        MediaAsset.objects.create(file=stored, alt=data["alt"])
+
+    @override
+    def rename(self, path: str, to: str) -> None:
+        if not MediaAsset.objects.filter(file=path).update(file=to):
+            raise NotFoundError(path)
 
     @override
     def set_alt(self, path: str, alt: str) -> None:
@@ -539,6 +555,33 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
         names = [name for asset in assets if (name := asset.file.name)]
         assets.delete()
         return names
+
+
+def _lineage(path: str) -> list[str]:
+    """Return every folder above the one at `path`, top first, then `path`."""
+    parts = path.split("/") if path else []
+    return ["/".join(parts[:depth]) for depth in range(1, len(parts) + 1)]
+
+
+class MediaFolderRepository(MediaFolderRepositoryProtocol):
+    @override
+    def list_all(self) -> list[str]:
+        folders = set(MediaFolder.objects.values_list("path", flat=True))
+        for name in MediaAsset.objects.values_list("file", flat=True):
+            folders.update(_lineage(posixpath.dirname(name)))
+        return sorted(folders)
+
+    @override
+    def add(self, path: str) -> None:
+        MediaFolder.objects.bulk_create(
+            (MediaFolder(path=folder) for folder in _lineage(path)),
+            ignore_conflicts=True,
+        )
+
+    @override
+    def delete(self, path: str) -> None:
+        if not MediaFolder.objects.filter(path=path).delete()[0]:
+            raise NotFoundError(path)
 
 
 class ProfileRepository(ProfileRepositoryProtocol):

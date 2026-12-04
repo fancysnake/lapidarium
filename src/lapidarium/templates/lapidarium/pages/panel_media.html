@@ -1,12 +1,24 @@
 {% extends "lapidarium/panel_base.html" %}
 {% load i18n lapidarium %}
-{% block title %}{% translate "Media" %} · {{ site_name }}{% endblock title %}
+{% block title %}{% if folder.path %}{{ folder.path|file_name }} · {% endif %}{% translate "Media" %} · {{ site_name }}{% endblock title %}
 {% block main %}
   <main class="panel-main">
     <div>
-      <h1 class="panel-title">{% translate "Media" %}</h1>
+      {% if folder.path %}
+        <nav class="media-trail" aria-label="{% translate "Folders" %}">
+          <a href="{% url 'panel_media' %}">{% translate "Media" %}</a>
+          {% for step in folder.path|folder_trail %}
+            /
+            <a href="{% querystring folder=step page=None saved=None %}"
+               {% if forloop.last %}aria-current="page"{% endif %}>{{ step|file_name }}</a>
+          {% endfor %}
+        </nav>
+        <h1 class="panel-title">{{ folder.path|file_name }}</h1>
+      {% else %}
+        <h1 class="panel-title">{% translate "Media" %}</h1>
+      {% endif %}
       <p class="panel-lead">
-        {% blocktranslate count counter=files.total trimmed %}
+        {% blocktranslate count counter=folder.files.total trimmed %}
           {{ counter }} file.
         {% plural %}
           {{ counter }} files.
@@ -23,7 +35,34 @@
       <p class="notice" role="status">{% translate "The files are deleted." %}</p>
     {% elif saved == "none" %}
       <p class="notice" role="status">{% translate "Nothing is deleted: no file was selected." %}</p>
+    {% elif saved == "moved" %}
+      <p class="notice" role="status">{% translate "The files are moved. Their addresses changed with them." %}</p>
+    {% elif saved == "unmoved" %}
+      <p class="notice" role="status">{% translate "Nothing is moved: no file was selected." %}</p>
+    {% elif saved == "folder" %}
+      <p class="notice" role="status">{% translate "The folder is deleted." %}</p>
+    {% elif saved == "full" %}
+      <p class="notice" role="alert">{% translate "The folder is not deleted: it is not empty. Move or delete what it holds first." %}</p>
     {% endif %}
+    {% if folder.folders %}
+      <ul class="panel-list" aria-label="{% translate "Folders" %}">
+        {% for inner in folder.folders %}
+          <li class="panel-list__row">
+            <a class="panel-list__title"
+               href="{% querystring folder=inner page=None saved=None %}">{{ inner|file_name }}/</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <form class="form panel-form" method="post">
+      {% csrf_token %}
+      {% for field in new_folder %}
+        {% include "lapidarium/components/form-field.html" %}
+      {% endfor %}
+      <div class="panel-form__actions">
+        <button class="btn" type="submit">{% translate "Create the folder" %}</button>
+      </div>
+    </form>
     <form class="form panel-form" method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {% include "lapidarium/components/form-errors.html" with errors=upload.non_field_errors %}
@@ -34,12 +73,12 @@
         <button class="btn btn--primary" type="submit">{% translate "Upload the file" %}</button>
       </div>
     </form>
-    {% if files.rows %}
+    {% if folder.files.rows %}
       <div class="panel-table">
         <table>
           {% include "lapidarium/components/media-head.html" %}
           <tbody>
-            {% for row in files.rows %}
+            {% for row in folder.files.rows %}
               <tr>
                 {% include "lapidarium/components/media-cells.html" %}
                 <td>
@@ -47,7 +86,8 @@
                         method="post"
                         action="{% url 'panel_media_alt' %}">
                     {% csrf_token %}
-                    <input type="hidden" name="page" value="{{ files.page }}">
+                    <input type="hidden" name="folder" value="{{ folder.path }}">
+                    <input type="hidden" name="page" value="{{ folder.files.page }}">
                     <input type="hidden" name="path" value="{{ row.path }}">
                     <label class="visually-hidden" for="alt-{{ forloop.counter }}">
                       {% blocktranslate with name=row.path|file_name trimmed %}
@@ -68,12 +108,31 @@
           </tbody>
         </table>
       </div>
-      <form id="media-delete" method="post" action="{% url 'panel_media_delete' %}">
+      <form id="media-selected" method="post" action="{% url 'panel_media_delete' %}">
         {% csrf_token %}
-        <button class="btn" type="submit">{% translate "Delete the selected files" %}</button>
-        {% translate "A file that something uses is not deleted. Open a file to see where it is used." %}
+        <input type="hidden" name="folder" value="{{ folder.path }}">
+        <p>
+          <button class="btn" type="submit">{% translate "Delete the selected files" %}</button>
+          {% translate "A file that something uses is not deleted. Open a file to see where it is used." %}
+        </p>
+        {% if folder.path or folders %}
+          <p class="media-move">
+            {% translate "Move the selected files to" as label %}
+            {% include "lapidarium/components/media-move.html" with current=folder.path %}
+            <button class="btn" type="submit" formaction="{% url 'panel_media_move' %}">{% translate "Move" %}</button>
+          </p>
+        {% endif %}
       </form>
-      {% include "lapidarium/components/pagination.html" with listing=files %}
+      {% include "lapidarium/components/pagination.html" with listing=folder.files %}
+    {% elif folder.path %}
+      <p class="panel-empty">{% translate "No file in this folder. Upload one above, or move files here from another folder." %}</p>
+      {% if not folder.folders %}
+        <form method="post" action="{% url 'panel_media_folder_delete' %}">
+          {% csrf_token %}
+          <input type="hidden" name="path" value="{{ folder.path }}">
+          <button class="btn" type="submit">{% translate "Delete this folder" %}</button>
+        </form>
+      {% endif %}
     {% else %}
       <p class="panel-empty">{% translate "No file yet. Upload the first one above." %}</p>
     {% endif %}

@@ -1,4 +1,4 @@
-"""Export format v2: YAML for types and the profile, markdown for entries.
+"""Export format v3: YAML for types and the profile, markdown for entries.
 
 ```text
 lapidarium.yaml               format version
@@ -8,7 +8,7 @@ types/<key>.yaml              type settings and fields
 content/<type>/<slug>.md      frontmatter (built-ins, metadata, parts, relations,
                               syndication); text parts are the body, in order
 assets.yaml                   alt text per asset path
-<asset path>                  the files, at the paths entries refer to
+assets/<asset path>           the files, under the paths entries refer to
 ```
 
 Keys left at their default are not written, and may be left out by hand.
@@ -32,7 +32,6 @@ from lapidarium.pacts.content import (
     FIELD_DEFAULTS,
     READABLE_FORMAT_VERSIONS,
     TYPE_DEFAULTS,
-    AssetData,
     BundleValidationError,
     ContentStoreProtocol,
     EntryData,
@@ -163,8 +162,17 @@ class ContentFilesStore(ContentStoreProtocol):
                 bundle["entries"].append(_read_entry(path))
         if (root / "assets.yaml").exists():
             with _collect(errors, "assets.yaml"):
+                nested = manifest["format"] == EXPORT_FORMAT_VERSION
                 bundle["assets"] = [
-                    _read_asset(root, str(item["path"]), alt=str(item.get("alt", "")))
+                    {
+                        "path": str(item["path"]),
+                        "alt": str(item.get("alt", "")),
+                        "content": (
+                            _asset_file(
+                                root, str(item["path"]), nested=nested
+                            ).read_bytes()
+                        ),
+                    }
                     for item in yaml.safe_load(
                         (root / "assets.yaml").read_text(encoding="utf-8")
                     )
@@ -207,7 +215,7 @@ class ContentFilesStore(ContentStoreProtocol):
         alts: Json = [{"path": a["path"], "alt": a["alt"]} for a in bundle["assets"]]
         (root / "assets.yaml").write_text(_dump(alts), encoding="utf-8")
         for asset in bundle["assets"]:
-            path = root / _safe_path(asset["path"])
+            path = _asset_file(root, asset["path"], nested=True)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(asset["content"])
 
@@ -242,12 +250,18 @@ def _without_defaults(data: dict[str, Json], defaults: dict[str, Json]) -> Json:
     return {k: v for k, v in data.items() if k not in defaults or v != defaults[k]}
 
 
-def _safe_path(path: str) -> PurePosixPath:
+def _asset_file(root: Path, path: str, *, nested: bool) -> Path:
+    """Return where the bundle keeps the file of the asset at `path`.
+
+    `nested` bundles keep it under `assets/`; older ones keep it at `path`
+    itself, which then starts with `assets/`.
+    """
     pure = PurePosixPath(path)
-    if pure.is_absolute() or ".." in pure.parts or pure.parts[:1] != (ASSETS,):
+    inside = pure.parts and not pure.is_absolute() and ".." not in pure.parts
+    if not inside or not (nested or pure.parts[0] == ASSETS):
         msg = f"Asset paths stay under {ASSETS}/, got {path!r}."
         raise ValueError(msg)
-    return pure
+    return root / ASSETS / pure if nested else root / pure
 
 
 def _type_file(entry_type: EntryTypeData) -> str:
@@ -363,7 +377,3 @@ def _read_entry(path: Path) -> EntryData:
             "relations": relations,
         }
     )
-
-
-def _read_asset(root: Path, path: str, *, alt: str) -> AssetData:
-    return {"path": path, "alt": alt, "content": (root / _safe_path(path)).read_bytes()}

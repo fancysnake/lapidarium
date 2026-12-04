@@ -21,6 +21,7 @@ from lapidarium.links.db.django.repositories import (
     ExternalItemRepository,
     MaintenanceRepository,
     MediaAssetRepository,
+    MediaFolderRepository,
     ProfileRepository,
 )
 from lapidarium.links.db.django.transaction import DjangoTransaction
@@ -123,6 +124,10 @@ class Repositories:
         return MediaAssetRepository()
 
     @cached_property
+    def media_folders(self) -> MediaFolderRepository:
+        return MediaFolderRepository()
+
+    @cached_property
     def profile(self) -> ProfileRepository:
         return ProfileRepository()
 
@@ -188,6 +193,7 @@ class ContentServices(ContentServicesProtocol):
         return MediaService(
             transaction=DjangoTransaction(),
             assets=self._repositories.media_assets,
+            folders=self._repositories.media_folders,
             pages=caches[PAGE_CACHE],
         )
 

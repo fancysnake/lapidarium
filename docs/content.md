@@ -78,9 +78,21 @@ own look, which no theme changes, and five pages:
   projects, activities and sections. Each type lists its address, the types
   its entries are part of, the types it holds, and its entry count, which
   opens the type's entries in the panel.
-- **Media** lists every uploaded file, newest first, with a thumbnail for
-  images. Upload a file there, or change a file's alt text in its row. An
-  upload lands in a folder named after the month. A file's name opens its
+- **Media** keeps the uploaded files in folders. The page opens on the top
+  level and shows the folders and the files there; a folder's name opens the
+  folder. Each folder lists its files newest first, with a thumbnail for
+  images. Upload a file into the open folder, or change a file's alt text in
+  its row. Make a folder inside the open one by its name: lowercase letters,
+  digits, hyphens and underscores. A file's address holds its folder path, so
+  `music/covers/moose.png` is served at `/media/music/covers/moose.png`. To
+  move files, tick them, pick a folder and press **Move**; a file's page moves
+  that one file. A move changes the file's address, and the old address stops
+  working. Every cover, part, photo and button that uses the file keeps it; a
+  link typed by hand into a text does not follow. The panel moves no file
+  onto another: when a name is taken in the folder, it moves none and lists
+  the names. Delete a folder from its page once it is empty. A file uploaded
+  in the admin lands in `assets/<year>/<month>`, which the panel shows as
+  folders like any other. A file's name opens its
   page, which lists every place that uses the file: entry covers, entry
   parts, the profile photo, the profile button and friends' buttons. A link
   typed by hand into a text is not counted. Delete one file from its page, or

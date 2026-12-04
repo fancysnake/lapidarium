@@ -71,6 +71,18 @@ def file_name(path: str) -> str:
 
 
 @register.filter
+def file_folder(path: str) -> str:
+    return path.rpartition("/")[0]
+
+
+@register.filter
+def folder_trail(path: str) -> list[str]:
+    """Return every folder above the one at `path`, top first, then `path`."""
+    parts = path.split("/")
+    return ["/".join(parts[:depth]) for depth in range(1, len(parts) + 1)]
+
+
+@register.filter
 def file_kind(path: str) -> str:
     return PurePosixPath(path).suffix.removeprefix(".").upper()
 
