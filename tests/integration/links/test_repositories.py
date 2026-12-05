@@ -759,6 +759,16 @@ def test_renaming_a_file_points_its_row_at_the_new_path():
     assert (asset.file.name, asset.alt) == ("music/a.png", "A moose")
 
 
+def test_listing_by_path_returns_only_the_files_at_those_paths():
+    MediaAsset.objects.create(file="a.png")
+    MediaAsset.objects.create(file="b.png")
+
+    listed = MediaAssetRepository().list_all(paths=["a.png", "gone.png"])
+
+    assert [asset.path for asset in listed] == ["a.png"]
+    assert not MediaAssetRepository().list_all(paths=[])
+
+
 def test_renaming_refuses_a_path_no_file_has():
     with pytest.raises(NotFoundError, match=r"gone\.png"):
         MediaAssetRepository().rename("gone.png", "music/gone.png")

@@ -17,7 +17,12 @@ from lapidarium.gates.web.django.forms import (
 )
 from lapidarium.gates.web.django.rendering import RootRequest, render_page
 from lapidarium.pacts.content import EntryStatus, NotFoundError
-from lapidarium.pacts.media import FolderNotEmptyError, MediaInUseError, MediaMoveError
+from lapidarium.pacts.media import (
+    FolderNotEmptyError,
+    MediaInUseError,
+    MediaMoveError,
+    parent_folder,
+)
 from lapidarium.pacts.purposes import (
     ConsentNeededError,
     FieldsInUseError,
@@ -201,41 +206,11 @@ def _page_url(name: str, **query: str | int) -> str:
     return reverse(name) + (f"?{asked}" if asked else "")
 
 
-def _fill_folder(
+def _show_folder(
     request: RootRequest, path: str, *, new_folder: FolderForm, upload: UploadForm
-) -> str:
-    """Do what the valid form asks in the folder at `path`.
-
-    Returns the address to show next, empty when no form is valid.
-    """
+) -> HttpResponse:
+    """Render the folder at `path` with the two forms as they stand."""
     media = request.services.content.media
-    if new_folder.is_valid():
-        made = media.create_folder(path, new_folder.cleaned_data["name"])
-        return _page_url("panel_media", folder=made)
-    if upload.is_valid():
-        media.upload(upload.to_data(path))
-        return _page_url("panel_media", folder=path, saved="file")
-    return ""
-
-
-@staff_member_required
-@require_http_methods(["GET", "POST"])
-def panel_media(request: RootRequest) -> HttpResponse:
-    """Show the folder the query names; a post uploads or makes a folder there."""
-    media = request.services.content.media
-    path = request.GET.get("folder", "")
-    making = "name" in request.POST
-    new_folder = FolderForm(request.POST if making else None, parent=path)
-    upload = UploadForm(
-        None if making else request.POST or None,
-        None if making else request.FILES or None,
-    )
-    try:
-        done = _fill_folder(request, path, new_folder=new_folder, upload=upload)
-    except NotFoundError as exc:
-        raise Http404 from exc
-    if done:
-        return HttpResponseRedirect(done)
     try:
         folder = media.folder(path, page=int(request.GET.get("page", "1")))
     except (ValueError, NotFoundError) as exc:
@@ -249,6 +224,40 @@ def panel_media(request: RootRequest) -> HttpResponse:
         new_folder=new_folder,
         saved=request.GET.get("saved", ""),
     )
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def panel_media(request: RootRequest) -> HttpResponse:
+    """Show the folder the query names; a post uploads a file there."""
+    path = request.GET.get("folder", "")
+    upload = UploadForm(request.POST or None, request.FILES or None)
+    if upload.is_valid():
+        try:
+            request.services.content.media.upload(upload.to_data(path))
+        except NotFoundError as exc:
+            raise Http404 from exc
+        return HttpResponseRedirect(_page_url("panel_media", folder=path, saved="file"))
+    new_folder = FolderForm(None, parent=path)
+    return _show_folder(request, path, new_folder=new_folder, upload=upload)
+
+
+@staff_member_required
+@require_POST
+def panel_media_folder_new(request: RootRequest) -> HttpResponse:
+    """Make a folder inside the folder the query names, then open it."""
+    path = request.GET.get("folder", "")
+    new_folder = FolderForm(request.POST, parent=path)
+    if new_folder.is_valid():
+        try:
+            made = request.services.content.media.create_folder(
+                path, new_folder.cleaned_data["name"]
+            )
+        except NotFoundError as exc:
+            raise Http404 from exc
+        return HttpResponseRedirect(_page_url("panel_media", folder=made))
+    upload = UploadForm(None, None)
+    return _show_folder(request, path, new_folder=new_folder, upload=upload)
 
 
 def _delete_media(request: RootRequest, *, back: str) -> HttpResponse:
@@ -312,7 +321,7 @@ def panel_media_folder_delete(request: RootRequest) -> HttpResponse:
     except FolderNotEmptyError:
         return HttpResponseRedirect(_page_url("panel_media", folder=path, saved="full"))
     return HttpResponseRedirect(
-        _page_url("panel_media", folder=path.rpartition("/")[0], saved="folder")
+        _page_url("panel_media", folder=parent_folder(path), saved="folder")
     )
 
 
@@ -366,7 +375,7 @@ def panel_media_file(request: RootRequest, path: str) -> HttpResponse:
         section="media",
         file=file,
         folders=request.services.content.media.folders(),
-        back=_page_url("panel_media", folder=path.rpartition("/")[0]),
+        back=_page_url("panel_media", folder=parent_folder(path)),
     )
 
 

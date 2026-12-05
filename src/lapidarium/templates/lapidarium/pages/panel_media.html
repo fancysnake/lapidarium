@@ -9,7 +9,7 @@
           <a href="{% url 'panel_media' %}">{% translate "Media" %}</a>
           {% for step in folder.path|folder_trail %}
             /
-            <a href="{% querystring folder=step page=None saved=None %}"
+            <a href="{% url 'panel_media' %}{% querystring folder=step page=None saved=None %}"
                {% if forloop.last %}aria-current="page"{% endif %}>{{ step|file_name }}</a>
           {% endfor %}
         </nav>
@@ -49,12 +49,14 @@
         {% for inner in folder.folders %}
           <li class="panel-list__row">
             <a class="panel-list__title"
-               href="{% querystring folder=inner page=None saved=None %}">{{ inner|file_name }}/</a>
+               href="{% url 'panel_media' %}{% querystring folder=inner page=None saved=None %}">{{ inner|file_name }}/</a>
           </li>
         {% endfor %}
       </ul>
     {% endif %}
-    <form class="form panel-form" method="post">
+    <form class="form panel-form"
+          method="post"
+          action="{% url 'panel_media_folder_new' %}{% querystring page=None saved=None %}">
       {% csrf_token %}
       {% for field in new_folder %}
         {% include "lapidarium/components/form-field.html" %}
@@ -63,7 +65,10 @@
         <button class="btn" type="submit">{% translate "Create the folder" %}</button>
       </div>
     </form>
-    <form class="form panel-form" method="post" enctype="multipart/form-data">
+    <form class="form panel-form"
+          method="post"
+          action="{% url 'panel_media' %}{% querystring page=None saved=None %}"
+          enctype="multipart/form-data">
       {% csrf_token %}
       {% include "lapidarium/components/form-errors.html" with errors=upload.non_field_errors %}
       {% for field in upload %}
@@ -123,7 +128,8 @@
           </p>
         {% endif %}
       </form>
-      {% include "lapidarium/components/pagination.html" with listing=folder.files %}
+      {% url 'panel_media' as media_url %}
+      {% include "lapidarium/components/pagination.html" with listing=folder.files base=media_url %}
     {% elif folder.path %}
       <p class="panel-empty">{% translate "No file in this folder. Upload one above, or move files here from another folder." %}</p>
       {% if not folder.folders %}

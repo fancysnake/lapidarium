@@ -13,6 +13,9 @@ from lapidarium.pacts.media import (
     MediaInUseError,
     MediaListDTO,
     MediaMoveError,
+    base_name,
+    inside,
+    parent_folder,
 )
 from lapidarium.pacts.services import MediaServiceProtocol
 from lapidarium.specs import PANEL_PAGE_SIZE
@@ -28,14 +31,6 @@ if TYPE_CHECKING:
     )
     from lapidarium.pacts.db import TransactionProtocol
     from lapidarium.pacts.media import MediaFolderRepositoryProtocol
-
-
-def _parent(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-def _inside(folder: str, name: str) -> str:
-    return f"{folder}/{name}" if folder else name
 
 
 def _page(assets: list[MediaAssetDTO], page: int) -> MediaListDTO:
@@ -67,14 +62,16 @@ class MediaService(MediaServiceProtocol):
         return folders
 
     def _holds(self, path: str) -> list[MediaAssetDTO]:
-        return [a for a in self._assets.list_all() if _parent(a.path) == path]
+        return [a for a in self._assets.list_all() if parent_folder(a.path) == path]
 
     @override
     def folder(self, path: str, *, page: int) -> MediaFolderDTO:
         folders = self._known_folders(path)
         return MediaFolderDTO(
             path=path,
-            folders=tuple(folder for folder in folders if _parent(folder) == path),
+            folders=tuple(
+                folder for folder in folders if parent_folder(folder) == path
+            ),
             files=_page(self._holds(path), page),
         )
 
@@ -85,7 +82,7 @@ class MediaService(MediaServiceProtocol):
     @override
     def create_folder(self, parent: str, name: str) -> str:
         self._known_folders(parent)
-        path = _inside(parent, name)
+        path = inside(parent, name)
         self._folders.add(path)
         return path
 
@@ -95,7 +92,9 @@ class MediaService(MediaServiceProtocol):
             folders = self._known_folders(path)
             if not path:
                 raise NotFoundError(path)
-            if self._holds(path) or any(_parent(inner) == path for inner in folders):
+            if self._holds(path) or any(
+                parent_folder(inner) == path for inner in folders
+            ):
                 raise FolderNotEmptyError(path)
             self._folders.delete(path)
 
@@ -106,23 +105,26 @@ class MediaService(MediaServiceProtocol):
             self._assets.lock(paths)
             self._known_folders(folder)
             moves = {
-                file.asset.path: _inside(folder, file.asset.path.rpartition("/")[2])
+                file.asset.path: inside(folder, base_name(file.asset.path))
                 for file in self._assets.files(paths)
-                if _parent(file.asset.path) != folder
+                if parent_folder(file.asset.path) != folder
             }
-            stored = {asset.path for asset in self._assets.list_all()}
             shared = Counter(moves.values())
+            stored = {asset.path for asset in self._assets.list_all(paths=shared)}
             taken = sorted(to for to in shared if to in stored or shared[to] > 1)
             too_long = sorted(to for to in shared if len(to) > PATH_LENGTH)
             if taken or too_long:
                 raise MediaMoveError(taken=taken, too_long=too_long)
             for path, to in moves.items():
                 # The folder a file leaves stays, empty or not, until deleted.
-                self._folders.add(_parent(path))
+                self._folders.add(parent_folder(path))
                 # shortcut: a whole file passes through memory, copy in the
                 # storage when files grow past what a request can hold.
-                self._assets.write(to, content=self._assets.read(path))
+                content = self._assets.read(path)
+                # The unique path makes a second move to `to` wait here, then
+                # fail before it writes over this file.
                 self._assets.rename(path, to)
+                self._assets.write(to, content=content)
                 # Storage is not transactional: a rollback keeps the old files,
                 # and the copies it leaves are replaced by the next move.
                 remove = partial(self._assets.remove, path)
@@ -159,7 +161,7 @@ class MediaService(MediaServiceProtocol):
                 raise MediaInUseError(used)
             for name in self._assets.delete(paths):
                 # The folder stays once its last file is gone, until deleted.
-                self._folders.add(_parent(name))
+                self._folders.add(parent_folder(name))
                 # Storage is not transactional: a rollback keeps rows and files.
                 remove = partial(self._assets.remove, name)
                 self._transaction.on_commit(remove, robust=True)

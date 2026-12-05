@@ -1,6 +1,7 @@
 """The content panel's Media pages: folders, uploads, alt texts, moves and deletes."""
 
 from http import HTTPStatus
+from urllib.parse import urlencode
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -456,7 +457,7 @@ def test_deleting_takes_a_post(staff):
 
 
 def test_a_new_folder_opens_once_it_is_made(staff):
-    response = staff.post("/panel/media/", {"name": "music"})
+    response = staff.post("/panel/media/folder/new/", {"name": "music"})
 
     assert response.status_code == HTTPStatus.FOUND
     assert response["Location"] == "/panel/media/?folder=music"
@@ -472,25 +473,25 @@ def test_a_new_folder_opens_once_it_is_made(staff):
 
 
 def test_a_folder_is_made_inside_the_open_folder(staff):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
 
-    response = staff.post("/panel/media/?folder=music", {"name": "covers"})
+    response = staff.post("/panel/media/folder/new/?folder=music", {"name": "covers"})
 
     assert response["Location"] == "/panel/media/?folder=music%2Fcovers"
     assert _folders() == ["music", "music/covers"]
     inner = staff.get(response["Location"])
-    assert '<a href="?folder=music"' in inner.text
+    assert '<a href="/panel/media/?folder=music"' in inner.text
     assert 'aria-current="page">covers</a>' in inner.text
     outer = staff.get("/panel/media/?folder=music")
     assert outer.context["folder"].folders == ("music/covers",)
-    assert 'href="?folder=music%2Fcovers">covers/</a>' in outer.text
+    assert 'href="/panel/media/?folder=music%2Fcovers">covers/</a>' in outer.text
     assert 'action="/panel/media/folder/delete/"' not in outer.text
 
 
 def test_making_a_folder_that_exists_opens_it(staff):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
 
-    response = staff.post("/panel/media/", {"name": "music"})
+    response = staff.post("/panel/media/folder/new/", {"name": "music"})
 
     assert response["Location"] == "/panel/media/?folder=music"
     assert _folders() == ["music"]
@@ -498,7 +499,7 @@ def test_making_a_folder_that_exists_opens_it(staff):
 
 @pytest.mark.parametrize("name", ("Music", "żółw", "a/b", "-a", "a b", "a" * 51, ""))
 def test_a_folder_name_that_does_not_fit_an_address_keeps_the_form(staff, name):
-    response = staff.post("/panel/media/", {"name": name})
+    response = staff.post("/panel/media/folder/new/", {"name": name})
 
     assert response.status_code == HTTPStatus.OK
     assert list(response.context["new_folder"].errors) == ["name"]
@@ -510,21 +511,28 @@ def test_a_folder_is_not_made_where_folders_are_too_deep(staff):
     deep = "/".join(["a" * 49, "b" * 49])
     MediaFolder.objects.create(path=deep)
 
-    response = staff.post(f"/panel/media/?folder={deep}", {"name": "c"})
+    response = staff.post(f"/panel/media/folder/new/?folder={deep}", {"name": "c"})
 
     assert response.context["new_folder"].errors == {
         "name": ["The path of the folder would be too long. Use a shorter name."]
     }
     assert _folders() == [deep]
+    query = urlencode({"folder": deep})
+    assert f'action="/panel/media/?{query}"' in response.text
+    assert f'action="/panel/media/folder/new/?{query}"' in response.text
 
 
-@pytest.mark.parametrize("data", ({}, {"name": "covers"}))
-def test_there_is_no_page_for_a_folder_that_was_never_made(staff, data):
+@pytest.mark.parametrize(
+    ("url", "data"),
+    (
+        ("/panel/media/", {"file": SimpleUploadedFile("a.png", _PNG), "alt": ""}),
+        ("/panel/media/folder/new/", {"name": "covers"}),
+        ("/panel/media/folder/new/", {"name": "Covers"}),
+    ),
+)
+def test_there_is_no_page_for_a_folder_that_was_never_made(staff, *, url, data):
     get = staff.get("/panel/media/?folder=music")
-    post = staff.post(
-        "/panel/media/?folder=music",
-        data or {"file": SimpleUploadedFile("a.png", _PNG), "alt": ""},
-    )
+    post = staff.post(f"{url}?folder=music", data)
 
     assert (get.status_code, post.status_code) == (HTTPStatus.NOT_FOUND,) * 2
     assert not MediaFolder.objects.exists()
@@ -532,7 +540,7 @@ def test_there_is_no_page_for_a_folder_that_was_never_made(staff, data):
 
 
 def test_an_upload_lands_in_the_open_folder(staff, media_root):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
 
     response = _upload(staff, folder="music")
 
@@ -554,7 +562,7 @@ def test_a_second_upload_of_a_name_gets_a_name_of_its_own(staff):
 
 
 def test_a_folder_shows_only_what_it_holds(staff):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
     _upload(staff, "top.png")
     _upload(staff, "inside.png", folder="music")
 
@@ -599,8 +607,8 @@ def test_a_file_stored_from_the_admin_shows_its_month_folders(staff):
 def test_moving_files_changes_their_addresses_and_keeps_their_uses(
     staff, media_root, *, django_capture_on_commit_callbacks
 ):
-    staff.post("/panel/media/", {"name": "music"})
-    staff.post("/panel/media/?folder=music", {"name": "covers"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
+    staff.post("/panel/media/folder/new/?folder=music", {"name": "covers"})
     _upload(staff, "a.png")
     _upload(staff, "b.png")
     _upload(staff, "kept.png")
@@ -637,7 +645,7 @@ def test_a_month_folder_emptied_by_a_move_can_be_deleted(
 ):
     asset = MediaAsset.objects.create(file=SimpleUploadedFile("cover.png", _PNG))
     month = asset.file.name.rpartition("/")[0]
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
 
     with django_capture_on_commit_callbacks(execute=True):
         moved = staff.post(
@@ -660,7 +668,7 @@ def test_a_month_folder_emptied_by_a_move_can_be_deleted(
 
 
 def test_moving_with_no_file_selected_says_so(staff):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
 
     response = staff.post("/panel/media/move/", {"to": "", "folder": "music"})
 
@@ -673,7 +681,7 @@ def test_moving_with_no_file_selected_says_so(staff):
 
 
 def test_moving_is_refused_for_every_file_when_a_name_is_taken(staff, media_root):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
     _upload(staff, "a.png", folder="music")
     _upload(staff, "a.png")
     _upload(staff, "b.png")
@@ -701,7 +709,7 @@ def test_moving_is_refused_for_every_file_when_a_name_is_taken(staff, media_root
 
 
 def test_moving_is_refused_when_an_address_would_be_too_long(staff):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
     name = "a" * 250 + ".png"
     MediaAsset.objects.create(file=name)
 
@@ -719,7 +727,7 @@ def test_moving_is_refused_when_an_address_would_be_too_long(staff):
 def test_moving_an_unknown_file_or_into_an_unknown_folder_is_not_found(
     staff, *, path, to
 ):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
     _upload(staff, "a.png", folder="music")
 
     response = staff.post(
@@ -730,8 +738,11 @@ def test_moving_an_unknown_file_or_into_an_unknown_folder_is_not_found(
     assert MediaAsset.objects.get().file.name == "music/a.png"
 
 
-@pytest.mark.parametrize("url", ("/panel/media/move/", "/panel/media/folder/delete/"))
-def test_moving_and_deleting_a_folder_are_for_staff_and_take_a_post(
+@pytest.mark.parametrize(
+    "url",
+    ("/panel/media/move/", "/panel/media/folder/new/", "/panel/media/folder/delete/"),
+)
+def test_moving_and_making_and_deleting_a_folder_are_for_staff_and_take_a_post(
     browser, staff_user, *, url
 ):
     anonymous = browser.post(url, {"path": "music"})
@@ -743,7 +754,7 @@ def test_moving_and_deleting_a_folder_are_for_staff_and_take_a_post(
 
 
 def test_a_folder_that_holds_something_is_not_deleted(staff):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
     _upload(staff, folder="music")
 
     response = staff.post("/panel/media/folder/delete/", {"path": "music"})
@@ -765,7 +776,7 @@ def test_there_is_no_folder_to_delete_at_the_top_or_at_an_unknown_path(staff, pa
 
 
 def test_a_row_in_a_folder_saves_its_alt_text_and_returns_to_the_folder(staff):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
     _upload(staff, alt="", folder="music")
 
     response = staff.post(
@@ -780,7 +791,7 @@ def test_a_row_in_a_folder_saves_its_alt_text_and_returns_to_the_folder(staff):
 def test_deleting_from_a_folder_returns_to_it(
     staff, *, django_capture_on_commit_callbacks
 ):
-    staff.post("/panel/media/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
     _upload(staff, folder="music")
 
     with django_capture_on_commit_callbacks(execute=True):
@@ -794,8 +805,8 @@ def test_deleting_from_a_folder_returns_to_it(
 
 
 def test_the_file_page_offers_to_move_the_file_and_leads_back_to_its_folder(staff):
-    staff.post("/panel/media/", {"name": "music"})
-    staff.post("/panel/media/", {"name": "logos"})
+    staff.post("/panel/media/folder/new/", {"name": "music"})
+    staff.post("/panel/media/folder/new/", {"name": "logos"})
     _upload(staff, folder="music")
 
     response = staff.get("/panel/media/file/music/cover.png")

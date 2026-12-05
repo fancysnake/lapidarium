@@ -371,6 +371,22 @@ def test_read_of_an_older_format_takes_files_at_their_own_path(tmp_path, version
     ]
 
 
+def test_read_keeps_the_nested_layout_after_the_format_moves_on(tmp_path, monkeypatch):
+    for name, value in (
+        ("EXPORT_FORMAT_VERSION", 4),
+        ("READABLE_FORMAT_VERSIONS", frozenset({3, 4})),
+    ):
+        monkeypatch.setattr(f"lapidarium.links.content_files.markdown.{name}", value)
+    (tmp_path / "lapidarium.yaml").write_text("format: 3\n", encoding="utf-8")
+    (tmp_path / "assets.yaml").write_text("- path: a.png\n", encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "a.png").write_bytes(b"png")
+
+    bundle = ContentFilesStore().read(tmp_path)
+
+    assert [asset["content"] for asset in bundle["assets"]] == [b"png"]
+
+
 def test_read_of_an_older_format_refuses_a_file_outside_assets(tmp_path):
     (tmp_path / "lapidarium.yaml").write_text("format: 2\n", encoding="utf-8")
     (tmp_path / "assets.yaml").write_text("- {path: types/x.yaml}\n", encoding="utf-8")

@@ -14,6 +14,7 @@ from django.utils.safestring import SafeString
 
 from lapidarium.gates.web.django import embeds
 from lapidarium.gates.web.django.paths import entry_path
+from lapidarium.pacts.media import base_name, lineage, parent_folder
 from lapidarium.pacts.site import BUTTON_SIZE
 
 if TYPE_CHECKING:
@@ -65,21 +66,9 @@ def video_embed(url: str) -> str:
     return embeds.video_embed(url)
 
 
-@register.filter
-def file_name(path: str) -> str:
-    return PurePosixPath(path).name
-
-
-@register.filter
-def file_folder(path: str) -> str:
-    return path.rpartition("/")[0]
-
-
-@register.filter
-def folder_trail(path: str) -> list[str]:
-    """Return every folder above the one at `path`, top first, then `path`."""
-    parts = path.split("/")
-    return ["/".join(parts[:depth]) for depth in range(1, len(parts) + 1)]
+register.filter("file_name", base_name)
+register.filter("file_folder", parent_folder)
+register.filter("folder_trail", lineage)
 
 
 @register.filter

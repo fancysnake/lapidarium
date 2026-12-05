@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import posixpath
 from collections import defaultdict
 from typing import TYPE_CHECKING, override
 
@@ -61,6 +60,9 @@ from lapidarium.pacts.media import (
     MediaFolderRepositoryProtocol,
     MediaUseDTO,
     MediaUseKind,
+    inside,
+    lineage,
+    parent_folder,
 )
 from lapidarium.pacts.site import (
     FriendDTO,
@@ -478,8 +480,11 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
         default_storage.delete(path)
 
     @override
-    def list_all(self) -> list[MediaAssetDTO]:
-        return [asset_dto(asset) for asset in MediaAsset.objects.all()]
+    def list_all(self, *, paths: Collection[str] | None = None) -> list[MediaAssetDTO]:
+        assets = MediaAsset.objects.all()
+        if paths is not None:
+            assets = assets.filter(file__in=paths)
+        return [asset_dto(asset) for asset in assets]
 
     @override
     def list_unused(self) -> list[MediaAssetDTO]:
@@ -493,9 +498,7 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
     @override
     def add(self, data: UploadData) -> None:
         # The storage cleans the name and picks a free one in the folder.
-        name = default_storage.generate_filename(
-            posixpath.join(data["folder"], data["name"])
-        )
+        name = default_storage.generate_filename(inside(data["folder"], data["name"]))
         stored = default_storage.save(name, data["content"], max_length=PATH_LENGTH)
         MediaAsset.objects.create(file=stored, alt=data["alt"])
 
@@ -557,24 +560,18 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
         return names
 
 
-def _lineage(path: str) -> list[str]:
-    """Return every folder above the one at `path`, top first, then `path`."""
-    parts = path.split("/") if path else []
-    return ["/".join(parts[:depth]) for depth in range(1, len(parts) + 1)]
-
-
 class MediaFolderRepository(MediaFolderRepositoryProtocol):
     @override
     def list_all(self) -> list[str]:
         folders = set(MediaFolder.objects.values_list("path", flat=True))
         for name in MediaAsset.objects.values_list("file", flat=True):
-            folders.update(_lineage(posixpath.dirname(name)))
+            folders.update(lineage(parent_folder(name)))
         return sorted(folders)
 
     @override
     def add(self, path: str) -> None:
         MediaFolder.objects.bulk_create(
-            (MediaFolder(path=folder) for folder in _lineage(path)),
+            (MediaFolder(path=folder) for folder in lineage(path)),
             ignore_conflicts=True,
         )
 

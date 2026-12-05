@@ -11,6 +11,27 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 
+def parent_folder(path: str) -> str:
+    """Return the folder that holds `path`; the top level is the empty path."""
+    return path.rpartition("/")[0]
+
+
+def base_name(path: str) -> str:
+    """Return the last step of `path`: the name of the file or folder."""
+    return path.rpartition("/")[2]
+
+
+def inside(folder: str, name: str) -> str:
+    """Return the path of `name` in `folder`."""
+    return f"{folder}/{name}" if folder else name
+
+
+def lineage(path: str) -> list[str]:
+    """Return every folder above the one at `path`, top first, then `path`."""
+    parts = path.split("/") if path else []
+    return ["/".join(parts[:depth]) for depth in range(1, len(parts) + 1)]
+
+
 class MediaListDTO(BaseModel):
     """One page of files, newest first; `total` counts every file."""
 

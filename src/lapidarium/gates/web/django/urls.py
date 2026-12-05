@@ -21,6 +21,7 @@ from lapidarium.gates.web.django.panel import (
     panel_media_delete,
     panel_media_file,
     panel_media_folder_delete,
+    panel_media_folder_new,
     panel_media_move,
     panel_media_unused,
     panel_new,
@@ -41,6 +42,9 @@ urlpatterns = [
     path("panel/media/alt/", panel_media_alt, name="panel_media_alt"),
     path("panel/media/delete/", panel_media_delete, name="panel_media_delete"),
     path("panel/media/move/", panel_media_move, name="panel_media_move"),
+    path(
+        "panel/media/folder/new/", panel_media_folder_new, name="panel_media_folder_new"
+    ),
     path(
         "panel/media/folder/delete/",
         panel_media_folder_delete,

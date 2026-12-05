@@ -191,6 +191,8 @@ EXPORT_FORMAT_VERSION = 3
 # Version 1 has a `layout` type setting, which reading drops. Versions 1 and 2
 # keep each file at its own path, which starts with `assets/`.
 READABLE_FORMAT_VERSIONS = frozenset({1, 2, EXPORT_FORMAT_VERSION})
+# The first version that keeps every file under `assets/`.
+NESTED_ASSETS_VERSION = 3
 
 
 # Cache alias for rendered public pages; every content commit clears it.
@@ -593,8 +595,8 @@ class MediaAssetRepositoryProtocol(Protocol):
     def remove(self, path: str) -> None:
         """Delete the file stored under `path`."""
 
-    def list_all(self) -> list[MediaAssetDTO]:
-        """Return every asset, newest first."""
+    def list_all(self, *, paths: Collection[str] | None = None) -> list[MediaAssetDTO]:
+        """Return every asset, or only those at `paths`, newest first."""
 
     def list_unused(self) -> list[MediaAssetDTO]:
         """Return every asset nothing uses, newest first."""

@@ -30,8 +30,10 @@ from lapidarium.pacts.content import (
     BUILTIN_DEFAULTS,
     EXPORT_FORMAT_VERSION,
     FIELD_DEFAULTS,
+    NESTED_ASSETS_VERSION,
     READABLE_FORMAT_VERSIONS,
     TYPE_DEFAULTS,
+    AssetData,
     BundleValidationError,
     ContentStoreProtocol,
     EntryData,
@@ -162,17 +164,14 @@ class ContentFilesStore(ContentStoreProtocol):
                 bundle["entries"].append(_read_entry(path))
         if (root / "assets.yaml").exists():
             with _collect(errors, "assets.yaml"):
-                nested = manifest["format"] == EXPORT_FORMAT_VERSION
+                nested = manifest["format"] >= NESTED_ASSETS_VERSION
                 bundle["assets"] = [
-                    {
-                        "path": str(item["path"]),
-                        "alt": str(item.get("alt", "")),
-                        "content": (
-                            _asset_file(
-                                root, str(item["path"]), nested=nested
-                            ).read_bytes()
-                        ),
-                    }
+                    _read_asset(
+                        root,
+                        str(item["path"]),
+                        alt=str(item.get("alt", "")),
+                        nested=nested,
+                    )
                     for item in yaml.safe_load(
                         (root / "assets.yaml").read_text(encoding="utf-8")
                     )
@@ -257,11 +256,14 @@ def _asset_file(root: Path, path: str, *, nested: bool) -> Path:
     itself, which then starts with `assets/`.
     """
     pure = PurePosixPath(path)
-    inside = pure.parts and not pure.is_absolute() and ".." not in pure.parts
-    if not inside or not (nested or pure.parts[0] == ASSETS):
-        msg = f"Asset paths stay under {ASSETS}/, got {path!r}."
+    msg = f"Asset paths stay under {ASSETS}/, got {path!r}."
+    if not pure.parts or pure.is_absolute() or ".." in pure.parts:
         raise ValueError(msg)
-    return root / ASSETS / pure if nested else root / pure
+    if nested:
+        return root / ASSETS / pure
+    if pure.parts[0] != ASSETS:
+        raise ValueError(msg)
+    return root / pure
 
 
 def _type_file(entry_type: EntryTypeData) -> str:
@@ -377,3 +379,8 @@ def _read_entry(path: Path) -> EntryData:
             "relations": relations,
         }
     )
+
+
+def _read_asset(root: Path, path: str, *, alt: str, nested: bool) -> AssetData:
+    content = _asset_file(root, path, nested=nested).read_bytes()
+    return {"path": path, "alt": alt, "content": content}

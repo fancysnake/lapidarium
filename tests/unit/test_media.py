@@ -31,7 +31,9 @@ def _folders(*paths):
 
 def _service(assets=(), *, folders=None, pages=None, transaction=None):
     repo = MagicMock()
-    repo.list_all.return_value = list(assets)
+    repo.list_all.side_effect = lambda paths=None: [
+        asset for asset in assets if paths is None or asset.path in paths
+    ]
     service = MediaService(
         transaction=transaction or MagicMock(),
         assets=repo,
@@ -212,6 +214,23 @@ def test_move_locks_the_files_before_it_reads_them():
     ]
 
 
+def test_move_claims_the_new_path_before_it_writes_the_file_there():
+    service, repo = _mover(folders=_folders("music"))
+    repo.read.return_value = b"bytes"
+    calls = MagicMock()
+    calls.attach_mock(repo.read, "read")
+    calls.attach_mock(repo.rename, "rename")
+    calls.attach_mock(repo.write, "write")
+
+    service.move(["a.png"], "music")
+
+    assert calls.mock_calls == [
+        call_to.read("a.png"),
+        call_to.rename("a.png", "music/a.png"),
+        call_to.write("music/a.png", content=b"bytes"),
+    ]
+
+
 def test_move_leaves_a_file_that_is_already_in_the_folder():
     pages = MagicMock()
     service, repo = _mover(
@@ -237,6 +256,15 @@ def test_move_refuses_every_file_when_a_name_is_taken_in_the_folder():
     repo.write.assert_not_called()
     repo.rename.assert_not_called()
     pages.clear.assert_not_called()
+
+
+def test_move_asks_only_about_the_new_paths():
+    service, repo = _mover(folders=_folders("music"))
+
+    service.move(["a.png"], "music")
+
+    (asked,) = repo.list_all.call_args_list
+    assert list(asked.kwargs["paths"]) == ["music/a.png"]
 
 
 def test_move_refuses_two_files_that_would_share_a_name():
