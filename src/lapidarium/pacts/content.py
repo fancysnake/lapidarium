@@ -605,7 +605,11 @@ class MediaAssetRepositoryProtocol(Protocol):
         """Store the file under a new path in its folder and create its row."""
 
     def rename(self, path: str, to: str) -> None:
-        """Point the row at `to`; the stored file is left to `write` and `remove`."""
+        """Point the row at `to`; the stored file is left to `write` and `remove`.
+
+        Raises `NotFoundError` when no asset has `path`, `MediaMoveError` when
+        one already has `to`.
+        """
 
     def set_alt(self, path: str, alt: str) -> None:
         """Change the alt text; `NotFoundError` when no asset has `path`."""

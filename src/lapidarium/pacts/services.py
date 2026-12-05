@@ -203,8 +203,8 @@ class MediaServiceProtocol(Protocol):
     def create_folder(self, parent: str, name: str) -> str:
         """Create `name` inside `parent` and return its path.
 
-        A folder that exists is kept. Raises `NotFoundError` when there is no
-        folder at `parent`.
+        A folder that exists is kept. Raises `FolderPathTakenError` when a file
+        has the path, `NotFoundError` when there is no folder at `parent`.
         """
 
     def delete_folder(self, path: str) -> None:

@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
 from lapidarium.gates.web.django.forms import (
@@ -19,6 +20,7 @@ from lapidarium.gates.web.django.rendering import RootRequest, render_page
 from lapidarium.pacts.content import EntryStatus, NotFoundError
 from lapidarium.pacts.media import (
     FolderNotEmptyError,
+    FolderPathTakenError,
     MediaInUseError,
     MediaMoveError,
     parent_folder,
@@ -255,7 +257,12 @@ def panel_media_folder_new(request: RootRequest) -> HttpResponse:
             )
         except NotFoundError as exc:
             raise Http404 from exc
-        return HttpResponseRedirect(_page_url("panel_media", folder=made))
+        except FolderPathTakenError:
+            new_folder.add_error(
+                "name", _("A file already has this name. Use another name.")
+            )
+        else:
+            return HttpResponseRedirect(_page_url("panel_media", folder=made))
     upload = UploadForm(None, None)
     return _show_folder(request, path, new_folder=new_folder, upload=upload)
 

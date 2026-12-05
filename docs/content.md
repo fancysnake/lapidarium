@@ -83,13 +83,15 @@ own look, which no theme changes, and five pages:
   folder. Each folder lists its files newest first, with a thumbnail for
   images. Upload a file into the open folder, or change a file's alt text in
   its row. Make a folder inside the open one by its name: lowercase letters,
-  digits, hyphens and underscores. A file's address holds its folder path, so
+  digits, hyphens and underscores. A folder cannot take the name of a file, and
+  a file uploaded under the name of a folder gets a suffix. A file's address
+  holds its folder path, so
   `music/covers/moose.png` is served at `/media/music/covers/moose.png`. To
   move files, tick them, pick a folder and press **Move**; a file's page moves
   that one file. A move changes the file's address, and the old address stops
   working. Every cover, part, photo and button that uses the file keeps it; a
   link typed by hand into a text does not follow. The panel moves no file
-  onto another: when a name is taken in the folder, it moves none and lists
+  onto another: when a file or folder has the name, it moves none and lists
   the names. Delete a folder from its page once it is empty. A file uploaded
   in the admin lands in `assets/<year>/<month>`, which the panel shows as
   folders like any other. A file's name opens its

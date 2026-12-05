@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, override
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db import IntegrityError
 from django.db.models import Count, F, Prefetch, QuerySet
 
 from lapidarium.links.db.django.models import (
@@ -58,6 +59,7 @@ from lapidarium.pacts.maintenance import MaintenanceDTO, MaintenanceRepositoryPr
 from lapidarium.pacts.media import (
     MediaFileDTO,
     MediaFolderRepositoryProtocol,
+    MediaMoveError,
     MediaUseDTO,
     MediaUseKind,
     inside,
@@ -499,12 +501,19 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
     def add(self, data: UploadData) -> None:
         # The storage cleans the name and picks a free one in the folder.
         name = default_storage.generate_filename(inside(data["folder"], data["name"]))
+        # An empty folder is not in the storage, so the storage would give it away.
+        if MediaFolder.objects.filter(path=name).exists():
+            name = default_storage.get_alternative_name(name, "")
         stored = default_storage.save(name, data["content"], max_length=PATH_LENGTH)
         MediaAsset.objects.create(file=stored, alt=data["alt"])
 
     @override
     def rename(self, path: str, to: str) -> None:
-        if not MediaAsset.objects.filter(file=path).update(file=to):
+        try:
+            renamed = MediaAsset.objects.filter(file=path).update(file=to)
+        except IntegrityError as exc:
+            raise MediaMoveError(taken=[to], too_long=[]) from exc
+        if not renamed:
             raise NotFoundError(path)
 
     @override

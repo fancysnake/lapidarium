@@ -52,7 +52,7 @@ from lapidarium.pacts.content import (
     TypeRole,
     UrlKind,
 )
-from lapidarium.pacts.media import MediaUseKind
+from lapidarium.pacts.media import MediaMoveError, MediaUseKind
 from lapidarium.pacts.site import BUTTON_SIZE
 from tests.factories import (
     NOW,
@@ -757,6 +757,29 @@ def test_renaming_a_file_points_its_row_at_the_new_path():
 
     asset.refresh_from_db()
     assert (asset.file.name, asset.alt) == ("music/a.png", "A moose")
+
+
+def test_renaming_refuses_a_path_another_file_has():
+    MediaAsset.objects.create(file="a.png")
+    MediaAsset.objects.create(file="music/a.png")
+
+    with pytest.raises(MediaMoveError) as refusal:
+        MediaAssetRepository().rename("a.png", "music/a.png")
+
+    assert (refusal.value.taken, refusal.value.too_long) == (("music/a.png",), ())
+
+
+def test_an_upload_named_as_an_empty_folder_gets_a_name_of_its_own(media_root):
+    MediaFolderRepository().add("music")
+
+    MediaAssetRepository().add(
+        {"folder": "", "name": "music", "content": ContentFile(b"x"), "alt": ""}
+    )
+
+    name = MediaAsset.objects.get().file.name
+    assert name.startswith("music_")
+    assert (media_root / name).read_bytes() == b"x"
+    assert not (media_root / "music").exists()
 
 
 def test_listing_by_path_returns_only_the_files_at_those_paths():

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 23:00+0100\n"
+"POT-Creation-Date: 2026-12-05 07:27+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -123,6 +123,9 @@ msgid "Lowercase letters, digits, hyphens and underscores. The name becomes a pa
 msgstr ""
 
 msgid "The path of the folder would be too long. Use a shorter name."
+msgstr ""
+
+msgid "A file already has this name. Use another name."
 msgstr ""
 
 msgid "That was a lot of tries in a short time. Please wait a while and try again."
@@ -1255,7 +1258,7 @@ msgid_plural "%(counter)s files would take an address that is in use:"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "A folder holds one file of each name. Move these files to another folder, or delete the file that has the name."
+msgid "A name in a folder belongs to one file or folder. Move these files to another folder, or delete what has the name."
 msgstr ""
 
 #, python-format

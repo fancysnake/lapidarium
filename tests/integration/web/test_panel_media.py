@@ -497,6 +497,18 @@ def test_making_a_folder_that_exists_opens_it(staff):
     assert _folders() == ["music"]
 
 
+def test_a_folder_does_not_take_the_name_of_a_file(staff):
+    _upload(staff, "music")
+
+    response = staff.post("/panel/media/folder/new/", {"name": "music"})
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.context["new_folder"].errors == {
+        "name": ["A file already has this name. Use another name."]
+    }
+    assert not MediaFolder.objects.exists()
+
+
 @pytest.mark.parametrize("name", ("Music", "żółw", "a/b", "-a", "a b", "a" * 51, ""))
 def test_a_folder_name_that_does_not_fit_an_address_keeps_the_form(staff, name):
     response = staff.post("/panel/media/folder/new/", {"name": name})

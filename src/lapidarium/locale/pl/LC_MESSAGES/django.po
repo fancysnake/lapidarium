@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 23:00+0100\n"
+"POT-Creation-Date: 2026-12-05 07:27+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: Polish\n"
@@ -124,6 +124,9 @@ msgstr "Małe litery, cyfry, łączniki i podkreślenia. Nazwa staje się częś
 
 msgid "The path of the folder would be too long. Use a shorter name."
 msgstr "Ścieżka folderu byłaby zbyt długa. Użyj krótszej nazwy."
+
+msgid "A file already has this name. Use another name."
+msgstr "Plik ma już taką nazwę. Użyj innej nazwy."
 
 msgid "That was a lot of tries in a short time. Please wait a while and try again."
 msgstr "To dużo prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie."
@@ -1285,8 +1288,8 @@ msgstr[1] "%(counter)s pliki dostałyby adres, który jest zajęty:"
 msgstr[2] "%(counter)s plików dostałoby adres, który jest zajęty:"
 msgstr[3] "%(counter)s pliku dostałoby adres, który jest zajęty:"
 
-msgid "A folder holds one file of each name. Move these files to another folder, or delete the file that has the name."
-msgstr "Folder mieści jeden plik o danej nazwie. Przenieś te pliki do innego folderu albo usuń plik, który ma tę nazwę."
+msgid "A name in a folder belongs to one file or folder. Move these files to another folder, or delete what has the name."
+msgstr "Nazwa w folderze należy do jednego pliku lub folderu. Przenieś te pliki do innego folderu albo usuń to, co ma tę nazwę."
 
 #, python-format
 msgid "%(counter)s file would get an address that is too long:"

@@ -98,7 +98,7 @@ class MediaInUseError(Exception):
 class MediaMoveError(Exception):
     """A move that would lose a file or give one a path that does not fit.
 
-    `taken` are the paths another file already has, or that two of the moved
+    `taken` are the paths a file or folder already has, or that two of the moved
     files would share; `too_long` are the paths past the length limit.
     """
 
@@ -106,6 +106,10 @@ class MediaMoveError(Exception):
         super().__init__(", ".join((*taken, *too_long)))
         self.taken = tuple(taken)
         self.too_long = tuple(too_long)
+
+
+class FolderPathTakenError(Exception):
+    """A new folder at a path that a file has."""
 
 
 class FolderNotEmptyError(Exception):

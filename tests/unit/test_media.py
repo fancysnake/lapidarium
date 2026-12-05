@@ -7,6 +7,7 @@ from lapidarium.mills.media import MediaService
 from lapidarium.pacts.content import PATH_LENGTH, MediaAssetDTO, NotFoundError
 from lapidarium.pacts.media import (
     FolderNotEmptyError,
+    FolderPathTakenError,
     MediaFileDTO,
     MediaInUseError,
     MediaMoveError,
@@ -116,6 +117,16 @@ def test_create_folder_needs_a_parent_that_exists():
     service, _ = _service(folders=folders)
 
     with pytest.raises(NotFoundError):
+        service.create_folder("music", "covers")
+
+    folders.add.assert_not_called()
+
+
+def test_create_folder_refuses_the_path_of_a_file():
+    folders = _folders("music")
+    service, _ = _service([_asset("music/covers")], folders=folders)
+
+    with pytest.raises(FolderPathTakenError):
         service.create_folder("music", "covers")
 
     folders.add.assert_not_called()
@@ -256,6 +267,16 @@ def test_move_refuses_every_file_when_a_name_is_taken_in_the_folder():
     repo.write.assert_not_called()
     repo.rename.assert_not_called()
     pages.clear.assert_not_called()
+
+
+def test_move_refuses_to_give_a_file_the_path_of_a_folder():
+    service, repo = _mover(folders=_folders("music", "music/a.png", "old"))
+
+    with pytest.raises(MediaMoveError) as refusal:
+        service.move(["old/a.png"], "music")
+
+    assert refusal.value.taken == ("music/a.png",)
+    repo.rename.assert_not_called()
 
 
 def test_move_asks_only_about_the_new_paths():

@@ -8,6 +8,7 @@ from lapidarium.mills.catalogue import page_of
 from lapidarium.pacts.content import PATH_LENGTH, NotFoundError
 from lapidarium.pacts.media import (
     FolderNotEmptyError,
+    FolderPathTakenError,
     MediaFileDTO,
     MediaFolderDTO,
     MediaInUseError,
@@ -83,6 +84,9 @@ class MediaService(MediaServiceProtocol):
     def create_folder(self, parent: str, name: str) -> str:
         self._known_folders(parent)
         path = inside(parent, name)
+        # Disk storage can put nothing below a path that is a file.
+        if self._assets.list_all(paths=[path]):
+            raise FolderPathTakenError(path)
         self._folders.add(path)
         return path
 
@@ -103,7 +107,7 @@ class MediaService(MediaServiceProtocol):
         with self._transaction.atomic():
             # A delete of a moved file waits for this lock, then finds no path.
             self._assets.lock(paths)
-            self._known_folders(folder)
+            folders = self._known_folders(folder)
             moves = {
                 file.asset.path: inside(folder, base_name(file.asset.path))
                 for file in self._assets.files(paths)
@@ -111,7 +115,9 @@ class MediaService(MediaServiceProtocol):
             }
             shared = Counter(moves.values())
             stored = {asset.path for asset in self._assets.list_all(paths=shared)}
-            taken = sorted(to for to in shared if to in stored or shared[to] > 1)
+            taken = sorted(
+                to for to in shared if to in stored or to in folders or shared[to] > 1
+            )
             too_long = sorted(to for to in shared if len(to) > PATH_LENGTH)
             if taken or too_long:
                 raise MediaMoveError(taken=taken, too_long=too_long)
