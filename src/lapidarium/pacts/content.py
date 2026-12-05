@@ -593,7 +593,7 @@ class MediaAssetRepositoryProtocol(Protocol):
         """Store `content` under exactly `path`, replacing any file there."""
 
     def remove(self, path: str) -> None:
-        """Delete the file stored under `path`."""
+        """Delete the file stored under `path`, unless a row holds the path."""
 
     def list_all(self, *, paths: Collection[str] | None = None) -> list[MediaAssetDTO]:
         """Return every asset, or only those at `paths`, newest first."""
