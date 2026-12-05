@@ -679,6 +679,25 @@ def test_a_month_folder_emptied_by_a_move_can_be_deleted(
     assert "The folder is deleted." in staff.get(deleted["Location"]).text
 
 
+def test_the_cleanup_of_a_move_keeps_a_file_moved_onto_the_freed_address(
+    staff, media_root, *, django_capture_on_commit_callbacks
+):
+    for name in ("music", "art"):
+        staff.post("/panel/media/folder/new/", {"name": name})
+    _upload(staff, "a.png")
+    _upload(staff, "a.png", folder="art")
+
+    with django_capture_on_commit_callbacks() as cleanups:
+        staff.post(
+            "/panel/media/move/", {"path": ["a.png"], "to": "music", "folder": ""}
+        )
+    staff.post("/panel/media/move/", {"path": ["art/a.png"], "to": "", "folder": "art"})
+    for cleanup in cleanups:
+        cleanup()
+
+    assert (media_root / "a.png").read_bytes() == _PNG
+
+
 def test_moving_with_no_file_selected_says_so(staff):
     staff.post("/panel/media/folder/new/", {"name": "music"})
 
