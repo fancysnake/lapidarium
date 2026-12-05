@@ -6,8 +6,9 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, override
 
 from django.contrib.auth import get_user_model
-from django.core.files.base import ContentFile, File
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db import IntegrityError
 from django.db.models import Count, F, Prefetch, QuerySet
 
 from lapidarium.links.db.django.models import (
@@ -19,6 +20,7 @@ from lapidarium.links.db.django.models import (
     Link,
     Maintenance,
     MediaAsset,
+    MediaFolder,
     Part,
     Profile,
     Relation,
@@ -29,6 +31,7 @@ from lapidarium.links.db.django.models import (
 )
 from lapidarium.pacts.catalogue import ExternalItemDTO, ExternalItemRepositoryProtocol
 from lapidarium.pacts.content import (
+    PATH_LENGTH,
     AccountRepositoryProtocol,
     AssetData,
     DoorPick,
@@ -53,7 +56,16 @@ from lapidarium.pacts.content import (
     UrlKind,
 )
 from lapidarium.pacts.maintenance import MaintenanceDTO, MaintenanceRepositoryProtocol
-from lapidarium.pacts.media import MediaFileDTO, MediaUseDTO, MediaUseKind
+from lapidarium.pacts.media import (
+    MediaFileDTO,
+    MediaFolderRepositoryProtocol,
+    MediaMoveError,
+    MediaUseDTO,
+    MediaUseKind,
+    inside,
+    lineage,
+    parent_folder,
+)
 from lapidarium.pacts.site import (
     FriendDTO,
     LinkDTO,
@@ -470,8 +482,11 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
         default_storage.delete(path)
 
     @override
-    def list_all(self) -> list[MediaAssetDTO]:
-        return [asset_dto(asset) for asset in MediaAsset.objects.all()]
+    def list_all(self, *, paths: Collection[str] | None = None) -> list[MediaAssetDTO]:
+        assets = MediaAsset.objects.all()
+        if paths is not None:
+            assets = assets.filter(file__in=paths)
+        return [asset_dto(asset) for asset in assets]
 
     @override
     def list_unused(self) -> list[MediaAssetDTO]:
@@ -484,9 +499,22 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
 
     @override
     def add(self, data: UploadData) -> None:
-        MediaAsset.objects.create(
-            file=File(data["content"], name=data["name"]), alt=data["alt"]
-        )
+        # The storage cleans the name and picks a free one in the folder.
+        name = default_storage.generate_filename(inside(data["folder"], data["name"]))
+        # An empty folder is not in the storage, so the storage would give it away.
+        if MediaFolder.objects.filter(path=name).exists():
+            name = default_storage.get_alternative_name(name, "")
+        stored = default_storage.save(name, data["content"], max_length=PATH_LENGTH)
+        MediaAsset.objects.create(file=stored, alt=data["alt"])
+
+    @override
+    def rename(self, path: str, to: str) -> None:
+        try:
+            renamed = MediaAsset.objects.filter(file=path).update(file=to)
+        except IntegrityError as exc:
+            raise MediaMoveError(taken=[to], too_long=[]) from exc
+        if not renamed:
+            raise NotFoundError(path)
 
     @override
     def set_alt(self, path: str, alt: str) -> None:
@@ -539,6 +567,27 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
         names = [name for asset in assets if (name := asset.file.name)]
         assets.delete()
         return names
+
+
+class MediaFolderRepository(MediaFolderRepositoryProtocol):
+    @override
+    def list_all(self) -> list[str]:
+        folders = set(MediaFolder.objects.values_list("path", flat=True))
+        for name in MediaAsset.objects.values_list("file", flat=True):
+            folders.update(lineage(parent_folder(name)))
+        return sorted(folders)
+
+    @override
+    def add(self, path: str) -> None:
+        MediaFolder.objects.bulk_create(
+            (MediaFolder(path=folder) for folder in lineage(path)),
+            ignore_conflicts=True,
+        )
+
+    @override
+    def delete(self, path: str) -> None:
+        if not MediaFolder.objects.filter(path=path).delete()[0]:
+            raise NotFoundError(path)
 
 
 class ProfileRepository(ProfileRepositoryProtocol):

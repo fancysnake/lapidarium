@@ -344,6 +344,15 @@ body { line-height: 1.45; }
 
   & .input { flex: 1; min-width: 12rem; }
 }
+.media-move {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+
+  & .input { flex: 0 1 20rem; }
+}
+.media-trail { color: var(--color-text-muted); }
 
 .entry-status {
   white-space: nowrap;

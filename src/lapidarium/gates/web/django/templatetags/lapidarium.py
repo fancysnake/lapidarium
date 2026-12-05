@@ -14,6 +14,7 @@ from django.utils.safestring import SafeString
 
 from lapidarium.gates.web.django import embeds
 from lapidarium.gates.web.django.paths import entry_path
+from lapidarium.pacts.media import base_name, lineage, parent_folder
 from lapidarium.pacts.site import BUTTON_SIZE
 
 if TYPE_CHECKING:
@@ -65,9 +66,9 @@ def video_embed(url: str) -> str:
     return embeds.video_embed(url)
 
 
-@register.filter
-def file_name(path: str) -> str:
-    return PurePosixPath(path).name
+register.filter("file_name", base_name)
+register.filter("file_folder", parent_folder)
+register.filter("folder_trail", lineage)
 
 
 @register.filter

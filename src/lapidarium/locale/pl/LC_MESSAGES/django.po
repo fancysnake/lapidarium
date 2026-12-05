@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 19:52+0100\n"
+"POT-Creation-Date: 2026-12-05 07:27+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: Polish\n"
@@ -115,6 +115,18 @@ msgstr "Tekst alternatywny"
 
 msgid "Required for images; for memes, transcribe the text."
 msgstr "Wymagany dla obrazów; dla memów przepisz tekst."
+
+msgid "New folder"
+msgstr "Nowy folder"
+
+msgid "Lowercase letters, digits, hyphens and underscores. The name becomes a part of the address of each file in the folder."
+msgstr "Małe litery, cyfry, łączniki i podkreślenia. Nazwa staje się częścią adresu każdego pliku w folderze."
+
+msgid "The path of the folder would be too long. Use a shorter name."
+msgstr "Ścieżka folderu byłaby zbyt długa. Użyj krótszej nazwy."
+
+msgid "A file already has this name. Use another name."
+msgstr "Plik ma już taką nazwę. Użyj innej nazwy."
 
 msgid "That was a lot of tries in a short time. Please wait a while and try again."
 msgstr "To dużo prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie."
@@ -798,6 +810,19 @@ msgstr "Podlinkuj tę stronę"
 msgid "Paste this into your site:"
 msgstr "Wklej to na swoją stronę:"
 
+#, python-format
+msgid "Select %(name)s"
+msgstr "Zaznacz %(name)s"
+
+msgid "Select"
+msgstr "Zaznacz"
+
+msgid "Preview"
+msgstr "Podgląd"
+
+msgid "The top level"
+msgstr "Najwyższy poziom"
+
 msgid "Cover of the entry:"
 msgstr "Okładka wpisu:"
 
@@ -1072,9 +1097,6 @@ msgstr[3] "%(counter)s wpisu nie ma części typu %(part)s i nie da się ich zap
 msgid "I agree to these effects"
 msgstr "Zgadzam się na te skutki"
 
-msgid "Preview"
-msgstr "Podgląd"
-
 msgid "Save"
 msgstr "Zapisz"
 
@@ -1148,6 +1170,9 @@ msgstr "Wróć do typu"
 msgid "No entry uses this field. It can be removed or change its kind."
 msgstr "Żaden wpis nie używa tego pola. Można je usunąć albo zmienić jego rodzaj."
 
+msgid "Folders"
+msgstr "Foldery"
+
 #, python-format
 msgid "%(counter)s file."
 msgid_plural "%(counter)s files."
@@ -1174,15 +1199,23 @@ msgstr "Pliki usunięte."
 msgid "Nothing is deleted: no file was selected."
 msgstr "Nic nie usunięto: nie zaznaczono żadnego pliku."
 
+msgid "The files are moved. Their addresses changed with them."
+msgstr "Pliki przeniesione. Ich adresy zmieniły się razem z nimi."
+
+msgid "Nothing is moved: no file was selected."
+msgstr "Nic nie przeniesiono: nie zaznaczono żadnego pliku."
+
+msgid "The folder is deleted."
+msgstr "Folder usunięty."
+
+msgid "The folder is not deleted: it is not empty. Move or delete what it holds first."
+msgstr "Folder nie został usunięty: nie jest pusty. Najpierw przenieś lub usuń jego zawartość."
+
+msgid "Create the folder"
+msgstr "Utwórz folder"
+
 msgid "Upload the file"
 msgstr "Prześlij plik"
-
-msgid "Select"
-msgstr "Zaznacz"
-
-#, python-format
-msgid "Select %(name)s"
-msgstr "Zaznacz %(name)s"
 
 #, python-format
 msgid "Alt text of %(name)s"
@@ -1194,11 +1227,29 @@ msgstr "Usuń zaznaczone pliki"
 msgid "A file that something uses is not deleted. Open a file to see where it is used."
 msgstr "Plik, którego coś używa, nie zostanie usunięty. Otwórz plik, aby zobaczyć, gdzie jest używany."
 
+msgid "Move the selected files to"
+msgstr "Przenieś zaznaczone pliki do"
+
+msgid "Move"
+msgstr "Przenieś"
+
+msgid "No file in this folder. Upload one above, or move files here from another folder."
+msgstr "W tym folderze nie ma plików. Wgraj plik powyżej albo przenieś tu pliki z innego folderu."
+
+msgid "Delete this folder"
+msgstr "Usuń ten folder"
+
 msgid "No file yet. Upload the first one above."
 msgstr "Nie ma jeszcze plików. Prześlij pierwszy powyżej."
 
-msgid "Back to the media"
-msgstr "Wróć do mediów"
+msgid "Back to its folder"
+msgstr "Wróć do folderu pliku"
+
+msgid "Move the file to"
+msgstr "Przenieś plik do"
+
+msgid "The address of the file changes. Every place that uses the file keeps it."
+msgstr "Adres pliku się zmieni. Każde miejsce, które używa pliku, zachowa go."
 
 msgid "Where the file is used"
 msgstr "Gdzie plik jest używany"
@@ -1222,6 +1273,34 @@ msgstr[3] "Nic nie usunięto: %(counter)s pliku jest nadal używane"
 
 msgid "Take each file out of these places first, then delete it."
 msgstr "Najpierw usuń każdy plik z tych miejsc, potem usuń plik."
+
+msgid "Back to the media"
+msgstr "Wróć do mediów"
+
+msgid "Nothing is moved"
+msgstr "Nic nie przeniesiono"
+
+#, python-format
+msgid "%(counter)s file would take an address that is in use:"
+msgid_plural "%(counter)s files would take an address that is in use:"
+msgstr[0] "%(counter)s plik dostałby adres, który jest zajęty:"
+msgstr[1] "%(counter)s pliki dostałyby adres, który jest zajęty:"
+msgstr[2] "%(counter)s plików dostałoby adres, który jest zajęty:"
+msgstr[3] "%(counter)s pliku dostałoby adres, który jest zajęty:"
+
+msgid "A name in a folder belongs to one file or folder. Move these files to another folder, or delete what has the name."
+msgstr "Nazwa w folderze należy do jednego pliku lub folderu. Przenieś te pliki do innego folderu albo usuń to, co ma tę nazwę."
+
+#, python-format
+msgid "%(counter)s file would get an address that is too long:"
+msgid_plural "%(counter)s files would get an address that is too long:"
+msgstr[0] "%(counter)s plik dostałby zbyt długi adres:"
+msgstr[1] "%(counter)s pliki dostałyby zbyt długi adres:"
+msgstr[2] "%(counter)s plików dostałoby zbyt długi adres:"
+msgstr[3] "%(counter)s pliku dostałoby zbyt długi adres:"
+
+msgid "Move these files to a folder with a shorter path."
+msgstr "Przenieś te pliki do folderu o krótszej ścieżce."
 
 msgid "No cover, part, profile photo or button uses these files. A link typed by hand into a text is not counted."
 msgstr "Żadna okładka, część, zdjęcie profilowe ani przycisk nie używa tych plików. Link wpisany ręcznie w tekście się nie liczy."

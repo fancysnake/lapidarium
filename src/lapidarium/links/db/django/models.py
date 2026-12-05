@@ -18,6 +18,7 @@ from lapidarium.pacts.content import (
     DEFAULT_PARTS,
     FIELD_DEFAULTS,
     LONG_LENGTH,
+    PATH_LENGTH,
     SHORT_LENGTH,
     SUMMARY_MAX_LENGTH,
     TYPE_DEFAULTS,
@@ -36,7 +37,9 @@ HEX_COLOUR = RegexValidator(r"^#[0-9a-fA-F]{6}$", _("Use #rrggbb."))
 
 
 class MediaAsset(models.Model):
-    file = models.FileField(_("file"), upload_to="assets/%Y/%m/", unique=True)
+    file = models.FileField(
+        _("file"), upload_to="assets/%Y/%m/", max_length=PATH_LENGTH, unique=True
+    )
     alt = models.CharField(
         _("alt text"),
         max_length=ALT_LENGTH,
@@ -53,6 +56,15 @@ class MediaAsset(models.Model):
 
     def __str__(self) -> str:
         return self.file.name or ""
+
+
+class MediaFolder(models.Model):
+    """A folder the owner made or emptied; a folder that holds a file needs no row."""
+
+    path = models.CharField(max_length=PATH_LENGTH, unique=True)
+
+    def __str__(self) -> str:
+        return str(self.path)
 
 
 def web_button(pk: int) -> None:

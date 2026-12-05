@@ -182,12 +182,17 @@ FIELD_DEFAULTS: Mapping[str, SettingDefault] = {
 SHORT_LENGTH = 100
 LONG_LENGTH = 255
 ALT_LENGTH = LONG_LENGTH * 2
+# The longest path of a media file or folder, folders and file name together.
+PATH_LENGTH = LONG_LENGTH
 SUMMARY_MAX_LENGTH = 200
 
 
-EXPORT_FORMAT_VERSION = 2
-# Version 1 differs only by a `layout` type setting, which reading drops.
-READABLE_FORMAT_VERSIONS = frozenset({1, EXPORT_FORMAT_VERSION})
+EXPORT_FORMAT_VERSION = 3
+# Version 1 has a `layout` type setting, which reading drops. Versions 1 and 2
+# keep each file at its own path, which starts with `assets/`.
+READABLE_FORMAT_VERSIONS = frozenset({1, 2, EXPORT_FORMAT_VERSION})
+# The first version that keeps every file under `assets/`.
+NESTED_ASSETS_VERSION = 3
 
 
 # Cache alias for rendered public pages; every content commit clears it.
@@ -334,8 +339,9 @@ class AssetData(TypedDict):
 
 
 class UploadData(TypedDict):
-    """A file as it arrives from a browser; the storage picks its path."""
+    """A file as it arrives from a browser; the storage picks its name in `folder`."""
 
+    folder: str
     name: str
     content: IO[bytes]
     alt: str
@@ -354,7 +360,7 @@ class ShowcaseData(TypedDict):
 
 
 class ContentBundle(TypedDict):
-    """Everything export format v2 holds, as one value."""
+    """Everything export format v3 holds, as one value."""
 
     profile: ProfileData | None
     links: list[LinkData]
@@ -589,14 +595,21 @@ class MediaAssetRepositoryProtocol(Protocol):
     def remove(self, path: str) -> None:
         """Delete the file stored under `path`."""
 
-    def list_all(self) -> list[MediaAssetDTO]:
-        """Return every asset, newest first."""
+    def list_all(self, *, paths: Collection[str] | None = None) -> list[MediaAssetDTO]:
+        """Return every asset, or only those at `paths`, newest first."""
 
     def list_unused(self) -> list[MediaAssetDTO]:
         """Return every asset nothing uses, newest first."""
 
     def add(self, data: UploadData) -> None:
-        """Store the file under a new path and create its row."""
+        """Store the file under a new path in its folder and create its row."""
+
+    def rename(self, path: str, to: str) -> None:
+        """Point the row at `to`; the stored file is left to `write` and `remove`.
+
+        Raises `NotFoundError` when no asset has `path`, `MediaMoveError` when
+        one already has `to`.
+        """
 
     def set_alt(self, path: str, alt: str) -> None:
         """Change the alt text; `NotFoundError` when no asset has `path`."""
@@ -619,7 +632,7 @@ class AccountRepositoryProtocol(Protocol):
 
 
 class ContentStoreProtocol(Protocol):
-    """Export format v2 on disk: `types/`, `content/`, `assets/`."""
+    """Export format v3 on disk: `types/`, `content/`, `assets/`."""
 
     def read(self, root: Path) -> ContentBundle: ...
 

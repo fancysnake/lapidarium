@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from lapidarium.pacts.db import DatabaseProbeProtocol
     from lapidarium.pacts.editing import DeskDTO, EntryListDTO
     from lapidarium.pacts.maintenance import MaintenanceNoticeDTO
-    from lapidarium.pacts.media import MediaFileDTO, MediaListDTO
+    from lapidarium.pacts.media import MediaFileDTO, MediaFolderDTO, MediaListDTO
     from lapidarium.pacts.outreach import ContactData
     from lapidarium.pacts.purposes import (
         FieldUseDTO,
@@ -191,11 +191,38 @@ class SiteServiceProtocol(Protocol):
 
 
 class MediaServiceProtocol(Protocol):
-    def files(self, *, page: int) -> MediaListDTO:
-        """Return one page of files; `NotFoundError` for a page there is not."""
+    def folder(self, path: str, *, page: int) -> MediaFolderDTO:
+        """Return a folder with one page of its files.
+
+        Raises `NotFoundError` for a folder or a page there is not.
+        """
+
+    def folders(self) -> tuple[str, ...]:
+        """Return the path of every folder, sorted."""
+
+    def create_folder(self, parent: str, name: str) -> str:
+        """Create `name` inside `parent` and return its path.
+
+        A folder that exists is kept. Raises `FolderPathTakenError` when a file
+        has the path, `NotFoundError` when there is no folder at `parent`.
+        """
+
+    def delete_folder(self, path: str) -> None:
+        """Delete an empty folder.
+
+        Raises `FolderNotEmptyError` when it holds a file or a folder,
+        `NotFoundError` when there is no folder at `path`.
+        """
+
+    def move(self, paths: Collection[str], folder: str) -> None:
+        """Move files into `folder`, all or none; each keeps its name and uses.
+
+        Raises `MediaMoveError` for paths that are taken or too long,
+        `NotFoundError` when no file has one of `paths` or there is no `folder`.
+        """
 
     def unused(self, *, page: int) -> MediaListDTO:
-        """Return one page of the files nothing uses; pages as in `files`."""
+        """Return one page of the files nothing uses; pages as in `folder`."""
 
     def upload(self, data: UploadData) -> None: ...
 

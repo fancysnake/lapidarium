@@ -19,6 +19,7 @@ from lapidarium.links.db.django.models import (
     Friend,
     Link,
     MediaAsset,
+    MediaFolder,
     Part,
     Profile,
     Showcase,
@@ -31,6 +32,7 @@ from lapidarium.links.db.django.repositories import (
     EntryTypeRepository,
     ExternalItemRepository,
     MediaAssetRepository,
+    MediaFolderRepository,
     ProfileRepository,
 )
 from lapidarium.pacts.catalogue import ExternalItemDTO
@@ -50,7 +52,7 @@ from lapidarium.pacts.content import (
     TypeRole,
     UrlKind,
 )
-from lapidarium.pacts.media import MediaUseKind
+from lapidarium.pacts.media import MediaMoveError, MediaUseKind
 from lapidarium.pacts.site import BUTTON_SIZE
 from tests.factories import (
     NOW,
@@ -718,3 +720,116 @@ def test_removing_a_stored_file_deletes_it(media_root):
     MediaAssetRepository().remove(name)
 
     assert not (media_root / name).exists()
+
+
+def test_adding_a_file_stores_it_in_its_folder_under_a_free_name(media_root):
+    for _ in range(2):
+        MediaAssetRepository().add(
+            {
+                "folder": "music/covers",
+                "name": "my cover.png",
+                "content": ContentFile(b"x"),
+                "alt": "A moose",
+            }
+        )
+
+    first, second = sorted(asset.file.name for asset in MediaAsset.objects.all())
+    assert first == "music/covers/my_cover.png"
+    assert second.startswith("music/covers/my_cover_")
+    assert (media_root / first).read_bytes() == b"x"
+    assert MediaAsset.objects.filter(alt="A moose").count() == len((first, second))
+
+
+def test_adding_a_file_at_the_top_level_gives_it_no_folder(media_root):
+    MediaAssetRepository().add(
+        {"folder": "", "name": "a.png", "content": ContentFile(b"x"), "alt": ""}
+    )
+
+    assert MediaAsset.objects.get().file.name == "a.png"
+    assert (media_root / "a.png").exists()
+    assert not MediaFolder.objects.exists()
+
+
+def test_renaming_a_file_points_its_row_at_the_new_path():
+    asset = MediaAsset.objects.create(file="a.png", alt="A moose")
+
+    MediaAssetRepository().rename("a.png", "music/a.png")
+
+    asset.refresh_from_db()
+    assert (asset.file.name, asset.alt) == ("music/a.png", "A moose")
+
+
+def test_renaming_refuses_a_path_another_file_has():
+    MediaAsset.objects.create(file="a.png")
+    MediaAsset.objects.create(file="music/a.png")
+
+    with pytest.raises(MediaMoveError) as refusal:
+        MediaAssetRepository().rename("a.png", "music/a.png")
+
+    assert (refusal.value.taken, refusal.value.too_long) == (("music/a.png",), ())
+
+
+def test_an_upload_named_as_an_empty_folder_gets_a_name_of_its_own(media_root):
+    MediaFolderRepository().add("music")
+
+    MediaAssetRepository().add(
+        {"folder": "", "name": "music", "content": ContentFile(b"x"), "alt": ""}
+    )
+
+    name = MediaAsset.objects.get().file.name
+    assert name.startswith("music_")
+    assert (media_root / name).read_bytes() == b"x"
+    assert not (media_root / "music").exists()
+
+
+def test_listing_by_path_returns_only_the_files_at_those_paths():
+    MediaAsset.objects.create(file="a.png")
+    MediaAsset.objects.create(file="b.png")
+
+    listed = MediaAssetRepository().list_all(paths=["a.png", "gone.png"])
+
+    assert [asset.path for asset in listed] == ["a.png"]
+    assert not MediaAssetRepository().list_all(paths=[])
+
+
+def test_renaming_refuses_a_path_no_file_has():
+    with pytest.raises(NotFoundError, match=r"gone\.png"):
+        MediaAssetRepository().rename("gone.png", "music/gone.png")
+
+
+def test_the_folders_are_those_added_and_those_a_file_sits_in():
+    MediaAsset.objects.create(file="assets/2026/10/a.png")
+    MediaAsset.objects.create(file="assets/2026/11/b.png")
+    MediaAsset.objects.create(file="top.png")
+    MediaFolderRepository().add("assets/2026")
+    MediaFolderRepository().add("music")
+
+    assert MediaFolderRepository().list_all() == [
+        "assets",
+        "assets/2026",
+        "assets/2026/10",
+        "assets/2026/11",
+        "music",
+    ]
+
+
+def test_adding_a_folder_adds_the_missing_folders_above_it():
+    folders = MediaFolderRepository()
+
+    folders.add("music/covers")
+    folders.add("music/live")
+    folders.add("music")
+
+    assert folders.list_all() == ["music", "music/covers", "music/live"]
+    assert str(MediaFolder.objects.get(path="music/live")) == "music/live"
+
+
+def test_deleting_a_folder_removes_that_folder_only():
+    folders = MediaFolderRepository()
+    folders.add("music/covers")
+
+    folders.delete("music/covers")
+
+    assert folders.list_all() == ["music"]
+    with pytest.raises(NotFoundError, match="music/covers"):
+        folders.delete("music/covers")

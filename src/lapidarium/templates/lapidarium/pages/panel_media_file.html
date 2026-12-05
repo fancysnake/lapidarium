@@ -7,11 +7,22 @@
       <h1 class="panel-title">{{ file.asset.path|file_name }}</h1>
       <p class="panel-lead">
         <a href="{{ file.asset.url }}">{{ file.asset.path }}</a>
-        <a href="{% url 'panel_media' %}">{% translate "Back to the media" %}</a>
+        <a href="{{ back }}">{% translate "Back to its folder" %}</a>
       </p>
     </div>
     {% if file.asset.path|is_image %}
       <img class="media-thumb" src="{{ file.asset.url }}" alt="{{ file.asset.alt }}">
+    {% endif %}
+    {% if file.asset.path|file_folder or folders %}
+      <form class="media-move" method="post" action="{% url 'panel_media_move' %}">
+        {% csrf_token %}
+        <input type="hidden" name="path" value="{{ file.asset.path }}">
+        <input type="hidden" name="folder" value="{{ file.asset.path|file_folder }}">
+        {% translate "Move the file to" as label %}
+        {% include "lapidarium/components/media-move.html" with current=file.asset.path|file_folder %}
+        <button class="btn" type="submit">{% translate "Move" %}</button>
+        {% translate "The address of the file changes. Every place that uses the file keeps it." %}
+      </form>
     {% endif %}
     <section aria-labelledby="uses-title">
       <h2 class="section-title" id="uses-title">{% translate "Where the file is used" %}</h2>
@@ -23,6 +34,7 @@
         <form method="post" action="{% url 'panel_media_delete' %}">
           {% csrf_token %}
           <input type="hidden" name="path" value="{{ file.asset.path }}">
+          <input type="hidden" name="folder" value="{{ file.asset.path|file_folder }}">
           <button class="btn" type="submit">{% translate "Delete the file" %}</button>
         </form>
       {% endif %}

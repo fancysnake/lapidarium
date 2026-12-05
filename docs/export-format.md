@@ -10,8 +10,10 @@ it, [`import_content`](cli.md#import_content) reads it, and the bundled demos
 are written in it. A bundle written by hand is a way to set up a new instance's
 content in a text editor and keep it in git.
 
-This page describes format version 2. Version 1 files still import: version 1
-differs only by a `layout` type setting, which the import ignores.
+This page describes format version 3. Versions 1 and 2 still import. They keep
+each file at its own path, which starts with `assets/`, where version 3 keeps
+it under `assets/`. Version 1 also has a `layout` type setting, which the
+import ignores. The bundled demos are version 2.
 
 ## Layout
 
@@ -22,7 +24,7 @@ showcases.yaml                showcases and their entries
 types/<key>.yaml              type settings and fields
 content/<type>/<slug>.md      frontmatter, then the text parts as the body
 assets.yaml                   alt text per asset path
-assets/…                      the files, at the paths entries refer to
+assets/…                      the files, under the paths entries refer to
 ```
 
 Keys left at their default are not written, and you may leave them out by
@@ -95,9 +97,14 @@ keys, in the order they are written:
 
 ## `assets.yaml` and `assets/`
 
-Each file an entry or the profile refers to sits at its path under `assets/`,
-and `assets.yaml` gives its alt text. Paths stay under `assets/`; `..` is
-refused.
+`assets.yaml` lists each file an entry or the profile refers to by its path,
+folders included, and gives its alt text. The file sits under `assets/` at
+that path: `music/covers/moose.png` is the file
+`assets/music/covers/moose.png`. A path that leaves `assets/`, with `..` or a
+leading `/`, is refused. An empty folder is not exported.
+
+The example is from a version 2 demo, where the paths themselves start with
+`assets/`.
 
 ```yaml
 --8<-- "src/lapidarium/links/content_files/demos/dev/assets.yaml"

@@ -1,0 +1,10 @@
+{% load i18n %}
+<label for="move-to">{{ label }}</label>
+<select class="input" id="move-to" name="to">
+  {% if current %}
+    <option value="">{% translate "The top level" %}</option>
+  {% endif %}
+  {% for path in folders %}
+    {% if path != current %}<option value="{{ path }}">{{ path }}</option>{% endif %}
+  {% endfor %}
+</select>
