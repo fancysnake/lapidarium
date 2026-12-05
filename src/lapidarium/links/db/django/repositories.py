@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from contextlib import suppress
 from typing import TYPE_CHECKING, override
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.db.models import Count, F, Prefetch, QuerySet
 
 from lapidarium.links.db.django.models import (
@@ -480,13 +479,10 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
 
     @override
     def remove(self, path: str) -> None:
-        # The unique path makes a move onto `path` wait for this delete, and
-        # this insert wait for a move that is not committed yet. The insert
-        # fails when a row took the freed path: the stored file is its.
-        with suppress(IntegrityError), transaction.atomic():
-            MediaAsset.objects.create(file=path)
+        # shortcut: a move onto `path` that commits after this check loses its
+        # file; lock the path when concurrent moves must be safe.
+        if not MediaAsset.objects.filter(file=path).exists():
             default_storage.delete(path)
-            transaction.set_rollback(True)
 
     @override
     def list_all(self, *, paths: Collection[str] | None = None) -> list[MediaAssetDTO]:
