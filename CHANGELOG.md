@@ -55,7 +55,10 @@ All notable changes to this project are documented here. The format follows
   is ignored.
 - No type can take the route `panel`.
 - The base theme declares `engine = "0.2"`. A theme whose `theme.toml` stays
-  on `0.1` gets the warning `lapidarium.W002`.
+  on `0.1` gets the warning `lapidarium.W002`. In an overridden
+  `pages/list.html`, replace `entry_type.layout` with `listing.layout`, or the
+  list loses its grid. `base.html` now extends the new `skeleton.html`, which
+  holds `<html>`, `<head>`, `<body>` and the `enhance.js` script.
 - An unknown demo name in `setup_local --demo` or `import_content --demo` fails
   with the list of bundled ones.
 
@@ -76,7 +79,8 @@ All notable changes to this project are documented here. The format follows
 - A type's role locks once it has entries. The admin shows the role read-only,
   and `import_content` refuses a bundle that changes it.
 - `export_content` leaves out built-in fields an entry's role does not use, so
-  the export imports back.
+  the export imports back even when a role change made before the role lock
+  left such values behind.
 - Saving an entry no longer turns a link into "part of" after its relation field
   is gone. The link shows its old role as no longer defined, and the entry saves
   once an editor picks another role or removes the link.
