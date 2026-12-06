@@ -10,7 +10,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+    - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
       with:
         install_args: ${{ inputs.install_args }}
         # Later steps get only the env they declare: mise.toml's [env] holds
