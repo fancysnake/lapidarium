@@ -479,7 +479,10 @@ class MediaAssetRepository(MediaAssetRepositoryProtocol):
 
     @override
     def remove(self, path: str) -> None:
-        default_storage.delete(path)
+        # shortcut: a move onto `path` that commits after this check loses its
+        # file; lock the path when concurrent moves must be safe.
+        if not MediaAsset.objects.filter(file=path).exists():
+            default_storage.delete(path)
 
     @override
     def list_all(self, *, paths: Collection[str] | None = None) -> list[MediaAssetDTO]:

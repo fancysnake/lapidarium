@@ -5,7 +5,7 @@ from django.apps import apps
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.core.files.storage import FileSystemStorage
+from django.core.files.storage import FileSystemStorage, default_storage
 from django.db import IntegrityError, connection
 from django.db.migrations.state import ProjectState
 from django.test.utils import CaptureQueriesContext
@@ -715,11 +715,19 @@ def test_deleting_files_removes_the_rows_and_returns_the_stored_names(media_root
 
 
 def test_removing_a_stored_file_deletes_it(media_root):
-    name = MediaAsset.objects.create(file=ContentFile(b"x", name="a.png")).file.name
+    name = default_storage.save("a.png", ContentFile(b"x"))
 
     MediaAssetRepository().remove(name)
 
     assert not (media_root / name).exists()
+
+
+def test_removing_keeps_a_stored_file_whose_path_a_row_holds(media_root):
+    name = MediaAsset.objects.create(file=ContentFile(b"x", name="a.png")).file.name
+
+    MediaAssetRepository().remove(name)
+
+    assert (media_root / name).exists()
 
 
 def test_adding_a_file_stores_it_in_its_folder_under_a_free_name(media_root):
