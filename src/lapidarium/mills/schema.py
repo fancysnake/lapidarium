@@ -24,7 +24,6 @@ from lapidarium.pacts.content import (
     EntryTypeDTO,
     FieldKind,
     ListFilter,
-    Message,
     PartData,
     PartKind,
     RelationEndDTO,
@@ -32,6 +31,7 @@ from lapidarium.pacts.content import (
     TypeRole,
     role_label,
 )
+from lapidarium.pacts.messages import Message
 from lapidarium.pacts.services import SchemaServiceProtocol
 from lapidarium.specs import CONTRAST_FLOOR, SLUG_PATTERN, gettext_noop
 
@@ -78,10 +78,10 @@ def url_errors(url: str) -> list[str]:
     return [] if url_host(url) else ["Enter a full http(s) address."]
 
 
-KEY = Message(gettext_noop("Key"))
+_KEY = Message(gettext_noop("Key"))
 
 
-def slug_errors(name: Message | str, value: str) -> list[Message]:
+def slug_errors(name: Message, value: str) -> list[Message]:
     """Keys and slugs become file names on export, so they stay plain slugs."""
     if re.fullmatch(SLUG_PATTERN, value):
         return []
@@ -347,7 +347,7 @@ class SchemaService(SchemaServiceProtocol):
     @override
     def check_type(self, entry_type: EntryTypeDTO) -> dict[str, list[Message]]:
         found = {
-            "key": slug_errors(KEY, entry_type.key),
+            "key": slug_errors(_KEY, entry_type.key),
             "colour": self._check_colours(entry_type.colour, entry_type.tint),
             "route": self.check_route(entry_type.route),
             "list_filters": _filter_errors(entry_type),

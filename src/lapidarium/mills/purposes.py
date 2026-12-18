@@ -1,25 +1,19 @@
 """The site's types by purpose, and new types from a purpose."""
 
+from itertools import chain
 from typing import TYPE_CHECKING, override
 
 from lapidarium.mills.content import type_to_data
-from lapidarium.mills.schema import (
-    KEY,
-    label_key,
-    no_key_error,
-    slug_errors,
-    type_clashes,
-    type_errors,
-)
+from lapidarium.mills.schema import label_key, no_key_error, type_clashes
 from lapidarium.pacts.content import (
     FIELD_DEFAULTS,
     TYPE_DEFAULTS,
     EntryTypeDTO,
     FieldDefinitionDTO,
-    Message,
     NotFoundError,
     SettingDefault,
 )
+from lapidarium.pacts.messages import Message
 from lapidarium.pacts.purposes import (
     MechanicDTO,
     NewTypeData,
@@ -100,13 +94,19 @@ class PurposeService(PurposeServiceProtocol):
             ),
         }
         planned = EntryTypeDTO.model_validate(settings)
-        errors = [*type_errors(self._schema, planned), *type_clashes(planned, existing)]
+        checked = self._schema.check_type(planned)
         if not planned.key:
             # The schema calls a blank key malformed; say why it is blank.
-            [malformed] = slug_errors(KEY, planned.key)
-            errors[errors.index(malformed)] = no_key_error(
-                given["label"], remedy=Message(gettext_noop("set one under Advanced"))
-            )
+            checked["key"] = [
+                no_key_error(
+                    given["label"],
+                    remedy=Message(gettext_noop("set one under Advanced")),
+                )
+            ]
+        errors = [
+            *chain.from_iterable(checked.values()),
+            *type_clashes(planned, existing),
+        ]
         if errors:
             raise TypeValidationError(errors)
         return planned

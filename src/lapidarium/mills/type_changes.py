@@ -10,11 +10,11 @@ from lapidarium.pacts.content import (
     EntryTypeDTO,
     FieldDefinitionDTO,
     FieldKind,
-    Message,
     NotFoundError,
     SettingDefault,
     UrlKind,
 )
+from lapidarium.pacts.messages import Message
 from lapidarium.pacts.purposes import (
     ConsentNeededError,
     FieldsInUseError,

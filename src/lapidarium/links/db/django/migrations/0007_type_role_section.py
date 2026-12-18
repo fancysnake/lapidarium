@@ -19,7 +19,6 @@ def refuse_while_sections_exist(apps, _schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [("lapidarium_db", "0006_maintenance_title")]
 
     operations = [

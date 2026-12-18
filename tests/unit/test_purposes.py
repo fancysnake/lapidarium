@@ -7,7 +7,7 @@ from lapidarium.mills.purposes import PurposeService
 from lapidarium.pacts.content import FieldKind, NotFoundError, PartKind, TypeRole
 from lapidarium.pacts.purposes import TypeValidationError
 from lapidarium.specs import MECHANIC_NAMES, PURPOSES
-from tests.factories import marked, schema_service, type_dto
+from tests.factories import english, marked, schema_service, type_dto
 
 
 def _service(types):
@@ -132,14 +132,14 @@ def test_create_refuses_a_type_that_breaks_the_rules():
             ),
         )
 
-    assert caught.value.messages == (
+    assert english(caught.value.messages) == [
         "Contrast with the page background is 1.07:1, needs 4.5:1.",
         "Contrast with the tint is 1.06:1, needs 4.5:1.",
         "/about/ belongs to the about page.",
         "Required parts must be allowed.",
         "A type with the key 'song' already exists.",
         "/about/ already lists Talks.",
-    )
+    ]
     assert [m.translated(marked) for m in caught.value.messages[-2:]] == [
         "<A type with the key 'song' already exists.>",
         "</about/ already lists Talks.>",
@@ -168,10 +168,10 @@ def test_create_refuses_a_name_no_key_can_be_made_from_among_the_other_errors():
             "work", _new_type(label="作品", route="about", labels={})
         )
 
-    assert caught.value.messages == (
+    assert english(caught.value.messages) == [
         "No key can be made from '作品'; set one under Advanced.",
         "/about/ belongs to the about page.",
-    )
+    ]
     assert caught.value.messages[0].translated(marked) == (
         "<No key can be made from '作品'; <set one under Advanced>.>"
     )

@@ -12,7 +12,7 @@ from lapidarium.pacts.content import (
     TypeRole,
 )
 from lapidarium.pacts.theme import SchemeColoursDTO
-from tests.factories import builtins, marked, part_data, schema_service
+from tests.factories import builtins, english, marked, part_data, schema_service
 
 WHITE = "#ffffff"
 BLACK = "#000000"
@@ -263,6 +263,10 @@ def test_derive_tint_is_a_light_mix_with_the_background(schema):
     assert schema.derive_tint(BLACK) == "#e0e0e0"
 
 
+def _english(checked):
+    return {setting: english(errors) for setting, errors in checked.items()}
+
+
 def test_check_type_files_each_error_under_its_setting(schema):
     entry_type = _type(required=(PartKind.VIDEO,)).model_copy(
         update={
@@ -273,7 +277,7 @@ def test_check_type_files_each_error_under_its_setting(schema):
         }
     )
 
-    assert schema.check_type(entry_type) == {
+    assert _english(schema.check_type(entry_type)) == {
         "key": ["Key 'no good' may hold only letters, digits, - and _."],
         "route": ["/about/ belongs to the about page."],
         "list_filters": [
@@ -320,7 +324,8 @@ def _coloured(schema, colour, *, tint=None):
 
 def test_check_type_colour_contrast(schema):
     assert schema.check_type(_coloured(schema, "#6b3fa0")) == {}
-    assert schema.check_type(_coloured(schema, "#999999", tint="#999999")) == {
+    contrast = schema.check_type(_coloured(schema, "#999999", tint="#999999"))
+    assert _english(contrast) == {
         "colour": [
             "Contrast with the page background is 2.85:1, needs 4.5:1.",
             "Contrast with the tint is 1.00:1, needs 4.5:1.",
@@ -335,7 +340,9 @@ def test_check_type_covers_a_surface_that_differs_from_the_background():
 
     errors = schema.check_type(_coloured(schema, "#6b3fa0"))
 
-    assert errors == {"colour": ["Contrast with the surface is 4.06:1, needs 4.5:1."]}
+    assert _english(errors) == {
+        "colour": ["Contrast with the surface is 4.06:1, needs 4.5:1."]
+    }
     assert [message.translated(marked) for message in errors["colour"]] == [
         "<Contrast with the <surface> is 4.06:1, needs 4.5:1.>"
     ]
@@ -356,7 +363,7 @@ def test_check_type_covers_a_surface_that_differs_from_the_background():
 )
 def test_check_route(schema, case):
     route, errors = case
-    assert schema.check_route(route) == errors
+    assert english(schema.check_route(route)) == errors
 
 
 def test_without_a_dark_scheme_there_is_no_dark_colour(schema):

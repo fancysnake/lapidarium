@@ -28,7 +28,6 @@ if TYPE_CHECKING:
         EntryTypeDTO,
         FirstBootDTO,
         LocalSetupDTO,
-        Message,
         Metadata,
         MetadataFitDTO,
         MetadataInput,
@@ -43,6 +42,7 @@ if TYPE_CHECKING:
     from lapidarium.pacts.editing import DeskDTO, EntryListDTO
     from lapidarium.pacts.maintenance import MaintenanceNoticeDTO
     from lapidarium.pacts.media import MediaFileDTO, MediaFolderDTO, MediaListDTO
+    from lapidarium.pacts.messages import Message
     from lapidarium.pacts.outreach import ContactData
     from lapidarium.pacts.purposes import (
         FieldUseDTO,

@@ -235,6 +235,11 @@ def marked(text):
     return f"<{text}>"
 
 
+def english(messages):
+    """Render each message as English text."""
+    return [str(message) for message in messages]
+
+
 def admin_errors(response):
     form = response.context["adminform"].form
     inlines = {

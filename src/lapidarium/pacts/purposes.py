@@ -17,7 +17,7 @@ from lapidarium.pacts.content import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from lapidarium.pacts.content import Message
+    from lapidarium.pacts.messages import Message
 
 
 class TypeValidationError(Exception):

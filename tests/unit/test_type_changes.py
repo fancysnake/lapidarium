@@ -12,7 +12,14 @@ from lapidarium.pacts.purposes import (
     TypeSettingsData,
     TypeValidationError,
 )
-from tests.factories import field_dto, marked, ref_dto, schema_service, type_dto
+from tests.factories import (
+    english,
+    field_dto,
+    marked,
+    ref_dto,
+    schema_service,
+    type_dto,
+)
 
 
 def _service(types):
@@ -193,11 +200,11 @@ def test_change_refuses_what_the_rules_forbid():
             "song", _change(song, route="talks", added=album), consent="moved::2"
         )
 
-    assert caught.value.messages == (
+    assert english(caught.value.messages) == [
         "A field with the key 'album' already exists.",
         "A relation field needs settings only the admin has.",
         "/talks/ already lists Talks.",
-    )
+    ]
     assert [m.translated(marked) for m in caught.value.messages] == [
         "<A field with the key 'album' already exists.>",
         "<A relation field needs settings only the admin has.>",
@@ -216,10 +223,10 @@ def test_change_refuses_a_field_name_no_key_can_be_made_from_among_the_rest():
             "song", _change(song, route="talks", added=added), consent=""
         )
 
-    assert caught.value.messages == (
+    assert english(caught.value.messages) == [
         "No key can be made from '???'; pick another name.",
         "/talks/ already lists Talks.",
-    )
+    ]
     assert caught.value.messages[0].translated(marked) == (
         "<No key can be made from '???'; <pick another name>.>"
     )
@@ -335,9 +342,9 @@ def test_change_refuses_a_kind_only_the_admin_can_set():
             "song", _change(song, kinds={"album": FieldKind.CHOICE}), consent=""
         )
 
-    assert caught.value.messages == (
-        "A choice field needs settings only the admin has.",
-    )
+    assert english(caught.value.messages) == [
+        "A choice field needs settings only the admin has."
+    ]
     types.save_all.assert_not_called()
 
 

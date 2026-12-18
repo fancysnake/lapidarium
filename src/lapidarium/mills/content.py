@@ -30,6 +30,7 @@ from lapidarium.pacts.content import (
     TypeRole,
     unused_builtins,
 )
+from lapidarium.pacts.messages import Message
 from lapidarium.pacts.services import (
     ContentExportServiceProtocol,
     ContentImportServiceProtocol,
@@ -38,6 +39,7 @@ from lapidarium.pacts.services import (
     SchemaServiceProtocol,
 )
 from lapidarium.pacts.site import BUTTON_SIZE
+from lapidarium.specs import gettext_noop
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterator, Mapping
@@ -521,7 +523,8 @@ class ContentImportService(ContentImportServiceProtocol):
         *,
         assets: Mapping[str, AssetData],
     ) -> list[str]:
-        messages = [str(error) for error in slug_errors("Slug", entry["slug"])]
+        slug = Message(gettext_noop("Slug"))
+        messages = [str(error) for error in slug_errors(slug, entry["slug"])]
         builtins = self._schema.check_builtins(entry_type.role, entry)
         messages.extend(f"{k}: {m}" for k, m in builtins.items())
         if entry["cover"] and entry["cover"] not in assets:

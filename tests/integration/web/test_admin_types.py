@@ -1,10 +1,14 @@
 """Admin for content types: the shared type check, derived colours, the role lock."""
 
+import os
+import re
+import subprocess
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
-from django.utils import translation
 
+import lapidarium
 from lapidarium import inits
 from lapidarium.links.db.django.models import EntryType
 from tests.factories import admin_errors, admin_inline
@@ -125,57 +129,17 @@ def test_type_errors_from_the_shared_check_are_translated(admin, case):
     assert form_errors == errors
 
 
-# Each message of a type error, and each name such a message holds.
-_POLISH = {
-    "%(name)s %(value)r may hold only letters, digits, - and _.": (
-        "%(name)s %(value)r może zawierać tylko litery, cyfry, - i _."
-    ),
-    "Key": "Klucz",
-    "Contrast with the %(label)s is %(ratio).2f:1, needs %(floor)s:1.": (
-        "Kontrast (%(label)s) wynosi %(ratio).2f:1, a potrzeba %(floor)s:1."
-    ),
-    "page background": "tło strony",
-    "tint": "tło",
-    "surface": "powierzchnia",
-    "/%(route)s/ belongs to %(owner)s.": "Ścieżka /%(route)s/ jest zajęta: %(owner)s.",
-    "the about page": "strona „O mnie”",
-    "the what's new page": "strona „Co nowego”",
-    "the search page": "strona wyszukiwania",
-    "the newsletter page": "strona newslettera",
-    "the contact page": "strona kontaktowa",
-    "the health probe": "sonda stanu",
-    "the content panel": "panel treści",
-    "the admin": "panel administracyjny",
-    "uploads": "przesłane pliki",
-    "static files": "pliki statyczne",
-    "List filter %(key)r is neither year, tag nor one of the fields.": (
-        "Filtr listy %(key)r to ani rok, ani tag, ani żadne z pól."
-    ),
-    "Required parts must be allowed.": "Wymagane części muszą być dozwolone.",
-    "A type with the key %(key)r already exists.": (
-        "Rodzaj o kluczu %(key)r już istnieje."
-    ),
-    "/%(route)s/ already lists %(label)s.": (
-        "Pod adresem /%(route)s/ jest już lista: %(label)s."
-    ),
-    "No key can be made from %(label)r; %(remedy)s.": (
-        "Z nazwy %(label)r nie da się utworzyć klucza; %(remedy)s."
-    ),
-    "set one under Advanced": "ustaw go w sekcji „Zaawansowane”",
-    "pick another name": "wybierz inną nazwę",
-    "A %(kind)s field needs settings only the admin has.": (
-        "Pole rodzaju %(kind)s wymaga ustawień, które ma tylko panel administracyjny."
-    ),
-    "A field with the key %(key)r already exists.": (
-        "Pole o kluczu %(key)r już istnieje."
-    ),
-}
+def test_the_polish_catalogue_has_no_untranslated_or_fuzzy_message():
+    catalogue = Path(lapidarium.__file__).parent / "locale/pl/LC_MESSAGES/django.po"
 
+    checked = subprocess.run(
+        ["msgfmt", "--statistics", "-o", os.devnull, str(catalogue)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
 
-@pytest.mark.parametrize("english", _POLISH)
-def test_the_polish_catalog_translates_each_message_of_a_type_error(english):
-    with translation.override("pl"):
-        assert translation.gettext(english) == _POLISH[english]
+    assert re.fullmatch(r"\d+ translated messages\.\s*", checked.stderr)
 
 
 @pytest.mark.parametrize(

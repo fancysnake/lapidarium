@@ -81,7 +81,6 @@ if TYPE_CHECKING:
 
     from lapidarium.pacts.content import (
         FieldDefinitionDTO,
-        Message,
         MetadataInput,
         MetadataValue,
         PartData,
@@ -193,8 +192,8 @@ _UNSET_TYPE: Mapping[str, SettingDefault] = {
 def _type_errors(
     held: Mapping[str, SettingDefault | list[str]],
     fields: Iterable[Mapping[str, SettingDefault]] = (),
-) -> dict[str, list[Message]]:
-    """Errors the shared type check finds in what a form holds, by setting."""
+) -> dict[str, list[str]]:
+    """Return the shared type check's translated errors for a form, by setting."""
     planned = EntryTypeDTO.model_validate(
         {
             **_UNSET_TYPE,
@@ -202,7 +201,11 @@ def _type_errors(
             "fields": [{**FIELD_DEFAULTS, **field} for field in fields],
         }
     )
-    return build_services().schema.check_type(planned)
+    checked = build_services().schema.check_type(planned)
+    return {
+        setting: [error.translated(gettext) for error in errors]
+        for setting, errors in checked.items()
+    }
 
 
 class FieldDefinitionFormSet(FieldDefinitionFormSetBase):
@@ -220,7 +223,7 @@ class FieldDefinitionFormSet(FieldDefinitionFormSetBase):
         # filters; the type form reports every other setting next to its input.
         errors = _type_errors({"list_filters": self.instance.list_filters}, fields)
         if filters := errors.get("list_filters"):
-            raise forms.ValidationError([f.translated(gettext) for f in filters])
+            raise forms.ValidationError(filters)
 
 
 class FieldDefinitionInline(FieldDefinitionInlineBase):
@@ -307,7 +310,7 @@ class EntryTypeForm(EntryTypeFormBase):
         for setting, errors in _type_errors(held).items():
             # A setting missing from `data` already has an error of its own.
             if setting in data and setting != "list_filters":
-                self.add_error(setting, [e.translated(gettext) for e in errors])
+                self.add_error(setting, errors)
 
 
 @admin.register(EntryType)

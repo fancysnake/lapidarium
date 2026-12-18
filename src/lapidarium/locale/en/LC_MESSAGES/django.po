@@ -87,6 +87,9 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
+msgid "Slug"
+msgstr ""
+
 msgid "Names the type in exports. Made from the name when blank."
 msgstr ""
 

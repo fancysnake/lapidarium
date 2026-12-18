@@ -87,6 +87,9 @@ msgstr "Pokaż drzwi na stronie głównej"
 msgid "Key"
 msgstr "Klucz"
 
+msgid "Slug"
+msgstr "Slug"
+
 msgid "Names the type in exports. Made from the name when blank."
 msgstr "Nazywa rodzaj w eksportach. Gdy pusty, powstaje z nazwy."
 

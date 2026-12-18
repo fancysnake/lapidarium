@@ -9,7 +9,6 @@ import lapidarium.pacts.content
 
 
 class Migration(migrations.Migration):
-
     dependencies = [("lapidarium_db", "0001_content_model")]
 
     operations = [
