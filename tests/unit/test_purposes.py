@@ -7,7 +7,7 @@ from lapidarium.mills.purposes import PurposeService
 from lapidarium.pacts.content import FieldKind, NotFoundError, PartKind, TypeRole
 from lapidarium.pacts.purposes import TypeValidationError
 from lapidarium.specs import MECHANIC_NAMES, PURPOSES
-from tests.factories import schema_service, type_dto
+from tests.factories import marked, schema_service, type_dto
 
 
 def _service(types):
@@ -140,6 +140,10 @@ def test_create_refuses_a_type_that_breaks_the_rules():
         "A type with the key 'song' already exists.",
         "/about/ already lists Talks.",
     )
+    assert [m.translated(marked) for m in caught.value.messages[-2:]] == [
+        "<A type with the key 'song' already exists.>",
+        "</about/ already lists Talks.>",
+    ]
     types.save_all.assert_not_called()
 
 
@@ -167,5 +171,8 @@ def test_create_refuses_a_name_no_key_can_be_made_from_among_the_other_errors():
     assert caught.value.messages == (
         "No key can be made from '作品'; set one under Advanced.",
         "/about/ belongs to the about page.",
+    )
+    assert caught.value.messages[0].translated(marked) == (
+        "<No key can be made from '作品'; <set one under Advanced>.>"
     )
     types.save_all.assert_not_called()

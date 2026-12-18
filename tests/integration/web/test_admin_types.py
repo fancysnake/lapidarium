@@ -3,6 +3,7 @@
 from http import HTTPStatus
 
 import pytest
+from django.utils import translation
 
 from lapidarium import inits
 from lapidarium.links.db.django.models import EntryType
@@ -94,17 +95,99 @@ def test_type_refuses_low_contrast_and_unallowed_required_parts(admin):
     )
 
 
-def test_type_errors_from_the_shared_check_are_translated(admin):
-    response = admin.post(
-        f"{TYPES}add/", _type(required_parts=["video"]), HTTP_ACCEPT_LANGUAGE="pl"
-    )
+@pytest.mark.parametrize(
+    "case",
+    (
+        (
+            {"required_parts": ["video"]},
+            {"required_parts": ["Wymagane części muszą być dozwolone."]},
+        ),
+        (
+            {"route": "about"},
+            {"route": ["Ścieżka /about/ jest zajęta: strona „O mnie”."]},
+        ),
+        (
+            {"colour": "#999999", "tint": "#999999"},
+            {
+                "colour": [
+                    "Kontrast (tło strony) wynosi 2.85:1, a potrzeba 4.5:1.",
+                    "Kontrast (tło) wynosi 1.00:1, a potrzeba 4.5:1.",
+                ]
+            },
+        ),
+    ),
+)
+def test_type_errors_from_the_shared_check_are_translated(admin, case):
+    values, errors = case
+    response = admin.post(f"{TYPES}add/", _type(**values), HTTP_ACCEPT_LANGUAGE="pl")
 
     form_errors, _ = admin_errors(response)
-    assert form_errors == {"required_parts": ["Wymagane części muszą być dozwolone."]}
+    assert form_errors == errors
 
 
+# Each message of a type error, and each name such a message holds.
+_POLISH = {
+    "%(name)s %(value)r may hold only letters, digits, - and _.": (
+        "%(name)s %(value)r może zawierać tylko litery, cyfry, - i _."
+    ),
+    "Key": "Klucz",
+    "Contrast with the %(label)s is %(ratio).2f:1, needs %(floor)s:1.": (
+        "Kontrast (%(label)s) wynosi %(ratio).2f:1, a potrzeba %(floor)s:1."
+    ),
+    "page background": "tło strony",
+    "tint": "tło",
+    "surface": "powierzchnia",
+    "/%(route)s/ belongs to %(owner)s.": "Ścieżka /%(route)s/ jest zajęta: %(owner)s.",
+    "the about page": "strona „O mnie”",
+    "the what's new page": "strona „Co nowego”",
+    "the search page": "strona wyszukiwania",
+    "the newsletter page": "strona newslettera",
+    "the contact page": "strona kontaktowa",
+    "the health probe": "sonda stanu",
+    "the content panel": "panel treści",
+    "the admin": "panel administracyjny",
+    "uploads": "przesłane pliki",
+    "static files": "pliki statyczne",
+    "List filter %(key)r is neither year, tag nor one of the fields.": (
+        "Filtr listy %(key)r to ani rok, ani tag, ani żadne z pól."
+    ),
+    "Required parts must be allowed.": "Wymagane części muszą być dozwolone.",
+    "A type with the key %(key)r already exists.": (
+        "Rodzaj o kluczu %(key)r już istnieje."
+    ),
+    "/%(route)s/ already lists %(label)s.": (
+        "Pod adresem /%(route)s/ jest już lista: %(label)s."
+    ),
+    "No key can be made from %(label)r; %(remedy)s.": (
+        "Z nazwy %(label)r nie da się utworzyć klucza; %(remedy)s."
+    ),
+    "set one under Advanced": "ustaw go w sekcji „Zaawansowane”",
+    "pick another name": "wybierz inną nazwę",
+    "A %(kind)s field needs settings only the admin has.": (
+        "Pole rodzaju %(kind)s wymaga ustawień, które ma tylko panel administracyjny."
+    ),
+    "A field with the key %(key)r already exists.": (
+        "Pole o kluczu %(key)r już istnieje."
+    ),
+}
+
+
+@pytest.mark.parametrize("english", _POLISH)
+def test_the_polish_catalog_translates_each_message_of_a_type_error(english):
+    with translation.override("pl"):
+        assert translation.gettext(english) == _POLISH[english]
+
+
+@pytest.mark.parametrize(
+    "case",
+    (
+        ("en", "List filter 'format' is neither year, tag nor one of the fields."),
+        ("pl", "Filtr listy 'format' to ani rok, ani tag, ani żadne z pól."),
+    ),
+)
 @pytest.mark.usefixtures("demo")
-def test_type_refuses_a_list_filter_on_a_field_removed_in_the_same_save(admin):
+def test_type_refuses_a_list_filter_on_a_field_removed_in_the_same_save(admin, case):
+    language, error = case
     session = EntryType.objects.get(key="session")
     rows = [
         {
@@ -121,14 +204,13 @@ def test_type_refuses_a_list_filter_on_a_field_removed_in_the_same_save(admin):
     )
     data["fields-INITIAL_FORMS"] = str(len(rows))
 
-    response = admin.post(f"{TYPES}{session.pk}/change/", data)
+    response = admin.post(
+        f"{TYPES}{session.pk}/change/", data, HTTP_ACCEPT_LANGUAGE=language
+    )
 
     form_errors, inlines = admin_errors(response)
     assert not form_errors
-    assert inlines["fields"] == (
-        [],
-        ["List filter 'format' is neither year, tag nor one of the fields."],
-    )
+    assert inlines["fields"] == ([], [error])
     assert session.fields.filter(key="format").exists()
 
 
@@ -232,7 +314,15 @@ def test_type_refuses_a_route_already_taken(admin, case):
     assert not EntryType.objects.filter(key="talk").exists()
 
 
-def test_type_list_flags_types_on_a_taken_route(admin):
+@pytest.mark.parametrize(
+    "case",
+    (
+        ("en", "/search/ belongs to the search page."),
+        ("pl", "Ścieżka /search/ jest zajęta: strona wyszukiwania."),
+    ),
+)
+def test_type_list_flags_types_on_a_taken_route(admin, case):
+    language, error = case
     EntryType.objects.create(
         key="find", label="Find", label_plural="Finds", route="search"
     )
@@ -240,10 +330,10 @@ def test_type_list_flags_types_on_a_taken_route(admin):
         key="talk", label="Talk", label_plural="Talks", route="talks"
     )
 
-    content = admin.get(TYPES).content.decode()
+    content = admin.get(TYPES, HTTP_ACCEPT_LANGUAGE=language).content.decode()
 
     assert content.count("<strong>⚠") == 1
-    assert "search <strong>⚠ /search/ belongs to the search page.</strong>" in content
+    assert f"search <strong>⚠ {error}</strong>" in content
 
 
 def test_type_refuses_a_malformed_colour(admin):

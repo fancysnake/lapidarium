@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import datetime as dt
+from collections import UserString
 from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol, TypedDict
 
 from pydantic import BaseModel, ConfigDict
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
     from pathlib import Path
     from typing import IO
 
@@ -210,6 +211,26 @@ type MetadataInput = str | int | float | bool | dt.date | None
 
 class NotFoundError(Exception):
     pass
+
+
+class Message(UserString):
+    """English text that keeps its %-template and values, for a gate to translate.
+
+    The template is marked for the catalogue where the message is made. A value
+    that is a `Message` is translated too.
+    """
+
+    def __init__(self, template: str, **values: Message | str | float) -> None:
+        super().__init__(template % values)
+        self.template = template
+        self.values = values
+
+    def translated(self, gettext: Callable[[str], str]) -> str:
+        values = {
+            name: value.translated(gettext) if isinstance(value, Message) else value
+            for name, value in self.values.items()
+        }
+        return gettext(self.template) % values
 
 
 class MetadataValidationError(Exception):

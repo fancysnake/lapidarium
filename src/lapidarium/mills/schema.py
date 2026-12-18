@@ -24,6 +24,7 @@ from lapidarium.pacts.content import (
     EntryTypeDTO,
     FieldKind,
     ListFilter,
+    Message,
     PartData,
     PartKind,
     RelationEndDTO,
@@ -77,11 +78,17 @@ def url_errors(url: str) -> list[str]:
     return [] if url_host(url) else ["Enter a full http(s) address."]
 
 
-def slug_errors(name: str, value: str) -> list[str]:
+KEY = Message(gettext_noop("Key"))
+
+
+def slug_errors(name: Message | str, value: str) -> list[Message]:
     """Keys and slugs become file names on export, so they stay plain slugs."""
     if re.fullmatch(SLUG_PATTERN, value):
         return []
-    return [f"{name} {value!r} may hold only letters, digits, - and _."]
+    template = gettext_noop(
+        "%(name)s %(value)r may hold only letters, digits, - and _."
+    )
+    return [Message(template, name=name, value=value)]
 
 
 def label_key(label: str) -> str:
@@ -96,37 +103,56 @@ def label_key(label: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", latin).strip("_")
 
 
-def no_key_error(label: str, *, remedy: str) -> str:
-    return f"No key can be made from {label!r}; {remedy}."
+def no_key_error(label: str, *, remedy: Message) -> Message:
+    template = gettext_noop("No key can be made from %(label)r; %(remedy)s.")
+    return Message(template, label=label, remedy=remedy)
 
 
-def type_clashes(planned: EntryTypeDTO, others: Iterable[EntryTypeDTO]) -> list[str]:
+def type_clashes(
+    planned: EntryTypeDTO, others: Iterable[EntryTypeDTO]
+) -> list[Message]:
     """Keys and addresses `planned` shares with another type."""
-    errors: list[str] = []
+    errors: list[Message] = []
     for other in others:
         if other.key == planned.key:
-            errors.append(f"A type with the key {planned.key!r} already exists.")
+            errors.append(
+                Message(
+                    gettext_noop("A type with the key %(key)r already exists."),
+                    key=planned.key,
+                )
+            )
         if other.route == planned.route:
-            errors.append(f"/{planned.route}/ already lists {other.label_plural}.")
+            errors.append(
+                Message(
+                    gettext_noop("/%(route)s/ already lists %(label)s."),
+                    route=planned.route,
+                    label=other.label_plural,
+                )
+            )
     return errors
 
 
-def _filter_errors(entry_type: EntryTypeDTO) -> list[str]:
+def _filter_errors(entry_type: EntryTypeDTO) -> list[Message]:
     fields = {f.key for f in entry_type.fields}
+    template = gettext_noop(
+        "List filter %(key)r is neither year, tag nor one of the fields."
+    )
     return [
-        f"List filter {key!r} is neither year, tag nor one of the fields."
+        Message(template, key=key)
         for key in entry_type.list_filters
         if key not in ListFilter and key not in fields
     ]
 
 
-def _part_errors(entry_type: EntryTypeDTO) -> list[str]:
+def _part_errors(entry_type: EntryTypeDTO) -> list[Message]:
     if set(entry_type.required_parts) <= set(entry_type.allowed_parts):
         return []
-    return [gettext_noop("Required parts must be allowed.")]
+    return [Message(gettext_noop("Required parts must be allowed."))]
 
 
-def type_errors(schema: SchemaServiceProtocol, entry_type: EntryTypeDTO) -> list[str]:
+def type_errors(
+    schema: SchemaServiceProtocol, entry_type: EntryTypeDTO
+) -> list[Message]:
     """Errors in a type's own settings: key, colours, route, filters, parts."""
     by_setting = schema.check_type(entry_type)
     return [error for errors in by_setting.values() for error in errors]
@@ -148,14 +174,14 @@ def _role_error(role: str, *, source: EntryTypeDTO, target: EntryTypeDTO) -> str
 
 
 # First path segments of the fixed pages, which no type's route may take.
-_FIXED_PAGES: Mapping[str, str] = {
-    "about": "the about page",
-    "new": "the what's new page",
-    "search": "the search page",
-    "newsletter": "the newsletter page",
-    "contact": "the contact page",
-    "healthz": "the health probe",
-    "panel": "the content panel",
+_FIXED_PAGES: Mapping[str, Message] = {
+    "about": Message(gettext_noop("the about page")),
+    "new": Message(gettext_noop("the what's new page")),
+    "search": Message(gettext_noop("the search page")),
+    "newsletter": Message(gettext_noop("the newsletter page")),
+    "contact": Message(gettext_noop("the contact page")),
+    "healthz": Message(gettext_noop("the health probe")),
+    "panel": Message(gettext_noop("the content panel")),
 }
 
 
@@ -188,11 +214,11 @@ class SchemaService(SchemaServiceProtocol):
         self._colours = colours
         self._dark_colours = dark_colours
         served = {
-            admin_url: "the admin",
-            media_url: "uploads",
-            static_url: "static files",
+            admin_url: Message(gettext_noop("the admin")),
+            media_url: Message(gettext_noop("uploads")),
+            static_url: Message(gettext_noop("static files")),
         }
-        self._taken_routes: dict[str, str] = {
+        self._taken_routes: dict[str, Message] = {
             **{
                 segment: owner
                 for prefix, owner in served.items()
@@ -319,9 +345,9 @@ class SchemaService(SchemaServiceProtocol):
         return tint_over(colour, self._colours.background)
 
     @override
-    def check_type(self, entry_type: EntryTypeDTO) -> dict[str, list[str]]:
+    def check_type(self, entry_type: EntryTypeDTO) -> dict[str, list[Message]]:
         found = {
-            "key": slug_errors("Key", entry_type.key),
+            "key": slug_errors(KEY, entry_type.key),
             "colour": self._check_colours(entry_type.colour, entry_type.tint),
             "route": self.check_route(entry_type.route),
             "list_filters": _filter_errors(entry_type),
@@ -329,13 +355,16 @@ class SchemaService(SchemaServiceProtocol):
         }
         return {setting: errors for setting, errors in found.items() if errors}
 
-    def _check_colours(self, colour: str, tint: str) -> list[str]:
+    def _check_colours(self, colour: str, tint: str) -> list[Message]:
         drawn_on = (
-            ("page background", self._colours.background),
-            ("tint", tint),
-            ("surface", self._colours.surface),
+            (Message(gettext_noop("page background")), self._colours.background),
+            (Message(gettext_noop("tint")), tint),
+            (Message(gettext_noop("surface")), self._colours.surface),
         )
-        errors: list[str] = []
+        template = gettext_noop(
+            "Contrast with the %(label)s is %(ratio).2f:1, needs %(floor)s:1."
+        )
+        errors: list[Message] = []
         seen: set[str] = set()
         for label, other in drawn_on:
             if other in seen:
@@ -343,16 +372,16 @@ class SchemaService(SchemaServiceProtocol):
             seen.add(other)
             if (ratio := contrast_ratio(colour, other)) < CONTRAST_FLOOR:
                 errors.append(
-                    f"Contrast with the {label} is {ratio:.2f}:1,"
-                    f" needs {CONTRAST_FLOOR}:1."
+                    Message(template, label=label, ratio=ratio, floor=CONTRAST_FLOOR)
                 )
         return errors
 
     @override
-    def check_route(self, route: str) -> list[str]:
+    def check_route(self, route: str) -> list[Message]:
         if (owner := self._taken_routes.get(route)) is None:
             return []
-        return [f"/{route}/ belongs to {owner}."]
+        template = gettext_noop("/%(route)s/ belongs to %(owner)s.")
+        return [Message(template, route=route, owner=owner)]
 
     @override
     def derive_dark_colour(self, colour: str) -> str | None:

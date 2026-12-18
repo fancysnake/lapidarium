@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, override
 
 from lapidarium.mills.content import type_to_data
 from lapidarium.mills.schema import (
+    KEY,
     label_key,
     no_key_error,
     slug_errors,
@@ -15,6 +16,7 @@ from lapidarium.pacts.content import (
     TYPE_DEFAULTS,
     EntryTypeDTO,
     FieldDefinitionDTO,
+    Message,
     NotFoundError,
     SettingDefault,
 )
@@ -26,7 +28,7 @@ from lapidarium.pacts.purposes import (
     TypeValidationError,
 )
 from lapidarium.pacts.services import PurposeServiceProtocol, SchemaServiceProtocol
-from lapidarium.specs import MECHANIC_NAMES, PURPOSES
+from lapidarium.specs import MECHANIC_NAMES, PURPOSES, gettext_noop
 
 if TYPE_CHECKING:
     from lapidarium.pacts.content import EntryTypeRepositoryProtocol
@@ -101,9 +103,9 @@ class PurposeService(PurposeServiceProtocol):
         errors = [*type_errors(self._schema, planned), *type_clashes(planned, existing)]
         if not planned.key:
             # The schema calls a blank key malformed; say why it is blank.
-            [malformed] = slug_errors("Key", planned.key)
+            [malformed] = slug_errors(KEY, planned.key)
             errors[errors.index(malformed)] = no_key_error(
-                given["label"], remedy="set one under Advanced"
+                given["label"], remedy=Message(gettext_noop("set one under Advanced"))
             )
         if errors:
             raise TypeValidationError(errors)

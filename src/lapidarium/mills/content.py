@@ -436,7 +436,7 @@ class ContentImportService(ContentImportServiceProtocol):
             for type_key, schema in schemas.items()
             if (
                 messages := [
-                    *type_errors(self._schema, schema),
+                    *(str(error) for error in type_errors(self._schema, schema)),
                     *_role_errors(schema, locked),
                 ]
             )
@@ -521,7 +521,7 @@ class ContentImportService(ContentImportServiceProtocol):
         *,
         assets: Mapping[str, AssetData],
     ) -> list[str]:
-        messages = slug_errors("Slug", entry["slug"])
+        messages = [str(error) for error in slug_errors("Slug", entry["slug"])]
         builtins = self._schema.check_builtins(entry_type.role, entry)
         messages.extend(f"{k}: {m}" for k, m in builtins.items())
         if entry["cover"] and entry["cover"] not in assets:

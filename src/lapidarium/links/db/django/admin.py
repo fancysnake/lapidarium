@@ -81,6 +81,7 @@ if TYPE_CHECKING:
 
     from lapidarium.pacts.content import (
         FieldDefinitionDTO,
+        Message,
         MetadataInput,
         MetadataValue,
         PartData,
@@ -192,7 +193,7 @@ _UNSET_TYPE: Mapping[str, SettingDefault] = {
 def _type_errors(
     held: Mapping[str, SettingDefault | list[str]],
     fields: Iterable[Mapping[str, SettingDefault]] = (),
-) -> dict[str, list[str]]:
+) -> dict[str, list[Message]]:
     """Errors the shared type check finds in what a form holds, by setting."""
     planned = EntryTypeDTO.model_validate(
         {
@@ -219,7 +220,7 @@ class FieldDefinitionFormSet(FieldDefinitionFormSetBase):
         # filters; the type form reports every other setting next to its input.
         errors = _type_errors({"list_filters": self.instance.list_filters}, fields)
         if filters := errors.get("list_filters"):
-            raise forms.ValidationError(filters)
+            raise forms.ValidationError([f.translated(gettext) for f in filters])
 
 
 class FieldDefinitionInline(FieldDefinitionInlineBase):
@@ -306,7 +307,7 @@ class EntryTypeForm(EntryTypeFormBase):
         for setting, errors in _type_errors(held).items():
             # A setting missing from `data` already has an error of its own.
             if setting in data and setting != "list_filters":
-                self.add_error(setting, [gettext(error) for error in errors])
+                self.add_error(setting, [e.translated(gettext) for e in errors])
 
 
 @admin.register(EntryType)
@@ -349,7 +350,8 @@ class EntryTypeAdmin(EntryTypeAdminBase):
     def route_status(obj: EntryType) -> str:
         if not (problems := build_services().schema.check_route(obj.route)):
             return obj.route
-        return format_html("{} <strong>⚠ {}</strong>", obj.route, " ".join(problems))
+        flagged = " ".join(problem.translated(gettext) for problem in problems)
+        return format_html("{} <strong>⚠ {}</strong>", obj.route, flagged)
 
     @staticmethod
     @admin.display(description=_("Dark-scheme colour"))

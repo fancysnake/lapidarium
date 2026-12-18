@@ -28,6 +28,7 @@ if TYPE_CHECKING:
         EntryTypeDTO,
         FirstBootDTO,
         LocalSetupDTO,
+        Message,
         Metadata,
         MetadataFitDTO,
         MetadataInput,
@@ -109,14 +110,14 @@ class SchemaServiceProtocol(Protocol):
     def derive_tint(self, colour: str) -> str:
         """Mix `colour` over the page background."""
 
-    def check_type(self, entry_type: EntryTypeDTO) -> dict[str, list[str]]:
+    def check_type(self, entry_type: EntryTypeDTO) -> dict[str, list[Message]]:
         """Errors in a type's own settings, under the setting each is about.
 
         The colour must contrast with all it is drawn on: the page background,
         the tint and the surface.
         """
 
-    def check_route(self, route: str) -> list[str]:
+    def check_route(self, route: str) -> list[Message]:
         """Errors when a fixed page or a served path already owns `route`."""
 
     def derive_dark_colour(self, colour: str) -> str | None:

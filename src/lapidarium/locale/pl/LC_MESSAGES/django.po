@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 07:27+0100\n"
+"POT-Creation-Date: 2026-12-18 20:21+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: Polish\n"
@@ -630,8 +630,86 @@ msgstr "Panel treści"
 msgid "Theme preview"
 msgstr "Podgląd motywu"
 
+msgid "set one under Advanced"
+msgstr "ustaw go w sekcji „Zaawansowane”"
+
+#, python-format
+msgid "%(name)s %(value)r may hold only letters, digits, - and _."
+msgstr "%(name)s %(value)r może zawierać tylko litery, cyfry, - i _."
+
+#, python-format
+msgid "No key can be made from %(label)r; %(remedy)s."
+msgstr "Z nazwy %(label)r nie da się utworzyć klucza; %(remedy)s."
+
+#, python-format
+msgid "A type with the key %(key)r already exists."
+msgstr "Rodzaj o kluczu %(key)r już istnieje."
+
+#, python-format
+msgid "/%(route)s/ already lists %(label)s."
+msgstr "Pod adresem /%(route)s/ jest już lista: %(label)s."
+
+#, python-format
+msgid "List filter %(key)r is neither year, tag nor one of the fields."
+msgstr "Filtr listy %(key)r to ani rok, ani tag, ani żadne z pól."
+
 msgid "Required parts must be allowed."
 msgstr "Wymagane części muszą być dozwolone."
+
+msgid "the about page"
+msgstr "strona „O mnie”"
+
+msgid "the what's new page"
+msgstr "strona „Co nowego”"
+
+msgid "the search page"
+msgstr "strona wyszukiwania"
+
+msgid "the newsletter page"
+msgstr "strona newslettera"
+
+msgid "the contact page"
+msgstr "strona kontaktowa"
+
+msgid "the health probe"
+msgstr "sonda stanu"
+
+msgid "the content panel"
+msgstr "panel treści"
+
+msgid "the admin"
+msgstr "panel administracyjny"
+
+msgid "uploads"
+msgstr "przesłane pliki"
+
+msgid "static files"
+msgstr "pliki statyczne"
+
+msgid "page background"
+msgstr "tło strony"
+
+msgid "surface"
+msgstr "powierzchnia"
+
+#, python-format
+msgid "Contrast with the %(label)s is %(ratio).2f:1, needs %(floor)s:1."
+msgstr "Kontrast (%(label)s) wynosi %(ratio).2f:1, a potrzeba %(floor)s:1."
+
+#, python-format
+msgid "/%(route)s/ belongs to %(owner)s."
+msgstr "Ścieżka /%(route)s/ jest zajęta: %(owner)s."
+
+#, python-format
+msgid "A %(kind)s field needs settings only the admin has."
+msgstr "Pole rodzaju %(kind)s wymaga ustawień, które ma tylko panel administracyjny."
+
+msgid "pick another name"
+msgstr "wybierz inną nazwę"
+
+#, python-format
+msgid "A field with the key %(key)r already exists."
+msgstr "Pole o kluczu %(key)r już istnieje."
 
 msgid "Pieces of work"
 msgstr "Prace"
@@ -1436,12 +1514,6 @@ msgstr "Odtwórz nagranie"
 
 #~ msgid "Every setting is in the admin"
 #~ msgstr "Wszystkie ustawienia są w panelu administracyjnym"
-
-#~ msgid "Open in the admin"
-#~ msgstr "Otwórz w panelu administracyjnym"
-
-#~ msgid "Back to the content panel"
-#~ msgstr "Wróć do panelu treści"
 
 #~ msgid "layout"
 #~ msgstr "układ"

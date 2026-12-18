@@ -482,6 +482,42 @@ def test_create_refuses_what_the_rules_forbid_and_keeps_the_form(site):
     assert not EntryType.objects.filter(route="about").exists()
 
 
+def test_create_says_in_polish_what_the_rules_forbid(site):
+    site.force_login(get_user_model().objects.create_superuser("c", password="pw"))
+
+    response = site.post(
+        "/panel/new/volunteering/",
+        {**_VOLUNTEERING, "key": "song", "route": "about", "create": "1"},
+        HTTP_ACCEPT_LANGUAGE="pl",
+    )
+
+    assert response.context["form"].errors == {
+        "__all__": [
+            "Ścieżka /about/ jest zajęta: strona „O mnie”.",
+            "Rodzaj o kluczu 'song' już istnieje.",
+        ]
+    }
+
+
+def test_create_says_in_polish_that_a_name_makes_no_key(browser):
+    browser.force_login(get_user_model().objects.create_superuser("c", password="pw"))
+
+    response = browser.post(
+        "/panel/new/volunteering/",
+        {**_VOLUNTEERING, "label": "作品", "create": "1"},
+        HTTP_ACCEPT_LANGUAGE="pl",
+    )
+
+    assert response.context["form"].errors == {
+        "__all__": [
+            (
+                "Z nazwy '作品' nie da się utworzyć klucza;"
+                " ustaw go w sekcji „Zaawansowane”."
+            )
+        ]
+    }
+
+
 def test_create_asks_again_for_what_the_form_cannot_read(browser):
     browser.force_login(get_user_model().objects.create_superuser("c", password="pw"))
 
@@ -735,6 +771,23 @@ def test_change_refuses_what_the_rules_forbid_and_keeps_the_form(site):
         ]
     }
     assert EntryType.objects.get(key="session").route == "sesje"
+
+
+def test_change_says_in_polish_what_the_rules_forbid(site):
+    site.force_login(get_user_model().objects.create_superuser("c", password="pw"))
+
+    response = site.post(
+        "/panel/types/session/",
+        {**_SESSION, "route": "about", "new_field_label": "System", "save": "1"},
+        HTTP_ACCEPT_LANGUAGE="pl",
+    )
+
+    assert response.context["form"].errors == {
+        "__all__": [
+            "Ścieżka /about/ jest zajęta: strona „O mnie”.",
+            "Pole o kluczu 'system' już istnieje.",
+        ]
+    }
 
 
 def test_preview_refuses_what_the_rules_forbid_and_shows_no_change(site):
