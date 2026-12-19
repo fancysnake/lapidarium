@@ -4,7 +4,6 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [("lapidarium_db", "0007_type_role_section")]
 
     operations = [migrations.RemoveField(model_name="entrytype", name="layout")]

@@ -12,7 +12,7 @@ from lapidarium.pacts.content import (
     TypeRole,
 )
 from lapidarium.pacts.theme import SchemeColoursDTO
-from tests.factories import builtins, part_data, schema_service
+from tests.factories import builtins, english, marked, part_data, schema_service
 
 WHITE = "#ffffff"
 BLACK = "#000000"
@@ -263,6 +263,10 @@ def test_derive_tint_is_a_light_mix_with_the_background(schema):
     assert schema.derive_tint(BLACK) == "#e0e0e0"
 
 
+def _english(checked):
+    return {setting: english(errors) for setting, errors in checked.items()}
+
+
 def test_check_type_files_each_error_under_its_setting(schema):
     entry_type = _type(required=(PartKind.VIDEO,)).model_copy(
         update={
@@ -273,13 +277,43 @@ def test_check_type_files_each_error_under_its_setting(schema):
         }
     )
 
-    assert schema.check_type(entry_type) == {
+    assert _english(schema.check_type(entry_type)) == {
         "key": ["Key 'no good' may hold only letters, digits, - and _."],
         "route": ["/about/ belongs to the about page."],
         "list_filters": [
             "List filter 'mood' is neither year, tag nor one of the fields."
         ],
         "required_parts": ["Required parts must be allowed."],
+    }
+
+
+def test_a_type_error_translates_its_template_and_the_values_it_names(schema):
+    entry_type = _type(required=(PartKind.VIDEO,)).model_copy(
+        update={
+            "key": "no good",
+            "colour": "#999999",
+            "tint": "#999999",
+            "route": "about",
+            "list_filters": ("mood",),
+        }
+    )
+
+    errors = schema.check_type(entry_type)
+
+    assert {
+        setting: [message.translated(marked) for message in messages]
+        for setting, messages in errors.items()
+    } == {
+        "key": ["<<Key> 'no good' may hold only letters, digits, - and _.>"],
+        "colour": [
+            "<Contrast with the <page background> is 2.85:1, needs 4.5:1.>",
+            "<Contrast with the <tint> is 1.00:1, needs 4.5:1.>",
+        ],
+        "route": ["</about/ belongs to <the about page>.>"],
+        "list_filters": [
+            "<List filter 'mood' is neither year, tag nor one of the fields.>"
+        ],
+        "required_parts": ["<Required parts must be allowed.>"],
     }
 
 
@@ -290,7 +324,8 @@ def _coloured(schema, colour, *, tint=None):
 
 def test_check_type_colour_contrast(schema):
     assert schema.check_type(_coloured(schema, "#6b3fa0")) == {}
-    assert schema.check_type(_coloured(schema, "#999999", tint="#999999")) == {
+    contrast = schema.check_type(_coloured(schema, "#999999", tint="#999999"))
+    assert _english(contrast) == {
         "colour": [
             "Contrast with the page background is 2.85:1, needs 4.5:1.",
             "Contrast with the tint is 1.00:1, needs 4.5:1.",
@@ -303,9 +338,14 @@ def test_check_type_covers_a_surface_that_differs_from_the_background():
         colours=SchemeColoursDTO(background=WHITE, surface="#c0c0c0"), **URLS
     )
 
-    assert schema.check_type(_coloured(schema, "#6b3fa0")) == {
+    errors = schema.check_type(_coloured(schema, "#6b3fa0"))
+
+    assert _english(errors) == {
         "colour": ["Contrast with the surface is 4.06:1, needs 4.5:1."]
     }
+    assert [message.translated(marked) for message in errors["colour"]] == [
+        "<Contrast with the <surface> is 4.06:1, needs 4.5:1.>"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -323,7 +363,7 @@ def test_check_type_covers_a_surface_that_differs_from_the_background():
 )
 def test_check_route(schema, case):
     route, errors = case
-    assert schema.check_route(route) == errors
+    assert english(schema.check_route(route)) == errors
 
 
 def test_without_a_dark_scheme_there_is_no_dark_colour(schema):

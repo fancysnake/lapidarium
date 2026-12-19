@@ -193,7 +193,7 @@ def _type_errors(
     held: Mapping[str, SettingDefault | list[str]],
     fields: Iterable[Mapping[str, SettingDefault]] = (),
 ) -> dict[str, list[str]]:
-    """Errors the shared type check finds in what a form holds, by setting."""
+    """Return the shared type check's translated errors for a form, by setting."""
     planned = EntryTypeDTO.model_validate(
         {
             **_UNSET_TYPE,
@@ -201,7 +201,11 @@ def _type_errors(
             "fields": [{**FIELD_DEFAULTS, **field} for field in fields],
         }
     )
-    return build_services().schema.check_type(planned)
+    checked = build_services().schema.check_type(planned)
+    return {
+        setting: [error.translated(gettext) for error in errors]
+        for setting, errors in checked.items()
+    }
 
 
 class FieldDefinitionFormSet(FieldDefinitionFormSetBase):
@@ -306,7 +310,7 @@ class EntryTypeForm(EntryTypeFormBase):
         for setting, errors in _type_errors(held).items():
             # A setting missing from `data` already has an error of its own.
             if setting in data and setting != "list_filters":
-                self.add_error(setting, [gettext(error) for error in errors])
+                self.add_error(setting, errors)
 
 
 @admin.register(EntryType)
@@ -349,7 +353,8 @@ class EntryTypeAdmin(EntryTypeAdminBase):
     def route_status(obj: EntryType) -> str:
         if not (problems := build_services().schema.check_route(obj.route)):
             return obj.route
-        return format_html("{} <strong>⚠ {}</strong>", obj.route, " ".join(problems))
+        flagged = " ".join(problem.translated(gettext) for problem in problems)
+        return format_html("{} <strong>⚠ {}</strong>", obj.route, flagged)
 
     @staticmethod
     @admin.display(description=_("Dark-scheme colour"))

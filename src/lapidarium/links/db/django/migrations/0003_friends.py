@@ -7,7 +7,6 @@ import lapidarium.links.db.django.models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [("lapidarium_db", "0002_type_defaults")]
 
     operations = [

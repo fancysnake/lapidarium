@@ -14,6 +14,7 @@ from lapidarium.pacts.content import (
     SettingDefault,
     UrlKind,
 )
+from lapidarium.pacts.messages import Message
 from lapidarium.pacts.purposes import (
     ConsentNeededError,
     FieldsInUseError,
@@ -26,6 +27,7 @@ from lapidarium.pacts.purposes import (
     TypeValidationError,
 )
 from lapidarium.pacts.services import SchemaServiceProtocol, TypeChangeServiceProtocol
+from lapidarium.specs import gettext_noop
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
@@ -44,18 +46,20 @@ def _find(types: Iterable[EntryTypeDTO], key: str) -> EntryTypeDTO:
     return found
 
 
-def _kind_errors(kind: FieldKind) -> list[str]:
+def _kind_errors(kind: FieldKind) -> list[Message]:
     if kind in PLAIN_FIELD_KINDS:
         return []
-    return [f"A {kind} field needs settings only the admin has."]
+    template = gettext_noop("A %(kind)s field needs settings only the admin has.")
+    return [Message(template, kind=kind)]
 
 
 def _added_field(
     new: NewFieldData, taken: Collection[str]
-) -> tuple[FieldDefinitionData | None, list[str]]:
+) -> tuple[FieldDefinitionData | None, list[Message]]:
     """Return the field `new` asks for, `None` without a key, and what is wrong."""
     if not (key := label_key(new["label"])):
-        return None, [no_key_error(new["label"], remedy="pick another name")]
+        remedy = Message(gettext_noop("pick another name"))
+        return None, [no_key_error(new["label"], remedy=remedy)]
     settings: dict[str, SettingDefault] = {
         **FIELD_DEFAULTS,
         "key": key,
@@ -65,13 +69,14 @@ def _added_field(
     added = FieldDefinitionDTO.model_validate(settings)
     errors = _kind_errors(added.kind)
     if added.key in taken:
-        errors.insert(0, f"A field with the key {added.key!r} already exists.")
+        template = gettext_noop("A field with the key %(key)r already exists.")
+        errors.insert(0, Message(template, key=added.key))
     return field_to_data(added), errors
 
 
 def _kept_field(
     field: FieldDefinitionDTO, data: TypeChangeData
-) -> tuple[FieldDefinitionData, list[str]]:
+) -> tuple[FieldDefinitionData, list[Message]]:
     """Return `field` under the label and kind `data` gives it, and what is wrong."""
     kept: FieldDefinitionData = {
         **field_to_data(field),
@@ -92,11 +97,11 @@ def _kept_field(
 
 def _planned_fields(
     current: EntryTypeDTO, data: TypeChangeData
-) -> tuple[list[FieldDefinitionData], list[str]]:
+) -> tuple[list[FieldDefinitionData], list[Message]]:
     """Return the fields `data` leaves the type with, and what is wrong with them."""
     removed = data["removed"]
     fields: list[FieldDefinitionData] = []
-    errors: list[str] = []
+    errors: list[Message] = []
     for field in current.fields:
         if field.key not in removed:
             kept, wrong = _kept_field(field, data)

@@ -17,12 +17,14 @@ from lapidarium.pacts.content import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from lapidarium.pacts.messages import Message
+
 
 class TypeValidationError(Exception):
     """A type that breaks the schema rules, one message per broken rule."""
 
-    def __init__(self, messages: Sequence[str]) -> None:
-        super().__init__("; ".join(messages))
+    def __init__(self, messages: Sequence[Message]) -> None:
+        super().__init__("; ".join(str(message) for message in messages))
         self.messages = tuple(messages)
 
 

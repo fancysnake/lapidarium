@@ -1,9 +1,14 @@
 """Admin for content types: the shared type check, derived colours, the role lock."""
 
+import os
+import re
+import subprocess
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
 
+import lapidarium
 from lapidarium import inits
 from lapidarium.links.db.django.models import EntryType
 from tests.factories import admin_errors, admin_inline
@@ -94,17 +99,59 @@ def test_type_refuses_low_contrast_and_unallowed_required_parts(admin):
     )
 
 
-def test_type_errors_from_the_shared_check_are_translated(admin):
-    response = admin.post(
-        f"{TYPES}add/", _type(required_parts=["video"]), HTTP_ACCEPT_LANGUAGE="pl"
-    )
+@pytest.mark.parametrize(
+    "case",
+    (
+        (
+            {"required_parts": ["video"]},
+            {"required_parts": ["Wymagane części muszą być dozwolone."]},
+        ),
+        (
+            {"route": "about"},
+            {"route": ["Ścieżka /about/ jest zajęta: strona „O mnie”."]},
+        ),
+        (
+            {"colour": "#999999", "tint": "#999999"},
+            {
+                "colour": [
+                    "Kontrast (tło strony) wynosi 2.85:1, a potrzeba 4.5:1.",
+                    "Kontrast (tło) wynosi 1.00:1, a potrzeba 4.5:1.",
+                ]
+            },
+        ),
+    ),
+)
+def test_type_errors_from_the_shared_check_are_translated(admin, case):
+    values, errors = case
+    response = admin.post(f"{TYPES}add/", _type(**values), HTTP_ACCEPT_LANGUAGE="pl")
 
     form_errors, _ = admin_errors(response)
-    assert form_errors == {"required_parts": ["Wymagane części muszą być dozwolone."]}
+    assert form_errors == errors
 
 
+def test_the_polish_catalogue_has_no_untranslated_or_fuzzy_message():
+    catalogue = Path(lapidarium.__file__).parent / "locale/pl/LC_MESSAGES/django.po"
+
+    checked = subprocess.run(
+        ["msgfmt", "--statistics", "-o", os.devnull, str(catalogue)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert re.fullmatch(r"\d+ translated messages\.\s*", checked.stderr)
+
+
+@pytest.mark.parametrize(
+    "case",
+    (
+        ("en", "List filter 'format' is neither year, tag nor one of the fields."),
+        ("pl", "Filtr listy 'format' to ani rok, ani tag, ani żadne z pól."),
+    ),
+)
 @pytest.mark.usefixtures("demo")
-def test_type_refuses_a_list_filter_on_a_field_removed_in_the_same_save(admin):
+def test_type_refuses_a_list_filter_on_a_field_removed_in_the_same_save(admin, case):
+    language, error = case
     session = EntryType.objects.get(key="session")
     rows = [
         {
@@ -121,14 +168,13 @@ def test_type_refuses_a_list_filter_on_a_field_removed_in_the_same_save(admin):
     )
     data["fields-INITIAL_FORMS"] = str(len(rows))
 
-    response = admin.post(f"{TYPES}{session.pk}/change/", data)
+    response = admin.post(
+        f"{TYPES}{session.pk}/change/", data, HTTP_ACCEPT_LANGUAGE=language
+    )
 
     form_errors, inlines = admin_errors(response)
     assert not form_errors
-    assert inlines["fields"] == (
-        [],
-        ["List filter 'format' is neither year, tag nor one of the fields."],
-    )
+    assert inlines["fields"] == ([], [error])
     assert session.fields.filter(key="format").exists()
 
 
@@ -232,7 +278,15 @@ def test_type_refuses_a_route_already_taken(admin, case):
     assert not EntryType.objects.filter(key="talk").exists()
 
 
-def test_type_list_flags_types_on_a_taken_route(admin):
+@pytest.mark.parametrize(
+    "case",
+    (
+        ("en", "/search/ belongs to the search page."),
+        ("pl", "Ścieżka /search/ jest zajęta: strona wyszukiwania."),
+    ),
+)
+def test_type_list_flags_types_on_a_taken_route(admin, case):
+    language, error = case
     EntryType.objects.create(
         key="find", label="Find", label_plural="Finds", route="search"
     )
@@ -240,10 +294,10 @@ def test_type_list_flags_types_on_a_taken_route(admin):
         key="talk", label="Talk", label_plural="Talks", route="talks"
     )
 
-    content = admin.get(TYPES).content.decode()
+    content = admin.get(TYPES, HTTP_ACCEPT_LANGUAGE=language).content.decode()
 
     assert content.count("<strong>⚠") == 1
-    assert "search <strong>⚠ /search/ belongs to the search page.</strong>" in content
+    assert f"search <strong>⚠ {error}</strong>" in content
 
 
 def test_type_refuses_a_malformed_colour(admin):

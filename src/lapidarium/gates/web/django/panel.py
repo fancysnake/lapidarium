@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
 def _add_errors(form: Form, error: TypeValidationError) -> None:
     for message in error.messages:
-        form.add_error(None, message)
+        form.add_error(None, message.translated(_))
 
 
 @staff_member_required

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 07:27+0100\n"
+"POT-Creation-Date: 2026-12-18 20:21+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -85,6 +85,9 @@ msgid "Show a door on the home page"
 msgstr ""
 
 msgid "Key"
+msgstr ""
+
+msgid "Slug"
 msgstr ""
 
 msgid "Names the type in exports. Made from the name when blank."
@@ -626,7 +629,85 @@ msgstr ""
 msgid "Theme preview"
 msgstr ""
 
+msgid "set one under Advanced"
+msgstr ""
+
+#, python-format
+msgid "%(name)s %(value)r may hold only letters, digits, - and _."
+msgstr ""
+
+#, python-format
+msgid "No key can be made from %(label)r; %(remedy)s."
+msgstr ""
+
+#, python-format
+msgid "A type with the key %(key)r already exists."
+msgstr ""
+
+#, python-format
+msgid "/%(route)s/ already lists %(label)s."
+msgstr ""
+
+#, python-format
+msgid "List filter %(key)r is neither year, tag nor one of the fields."
+msgstr ""
+
 msgid "Required parts must be allowed."
+msgstr ""
+
+msgid "the about page"
+msgstr ""
+
+msgid "the what's new page"
+msgstr ""
+
+msgid "the search page"
+msgstr ""
+
+msgid "the newsletter page"
+msgstr ""
+
+msgid "the contact page"
+msgstr ""
+
+msgid "the health probe"
+msgstr ""
+
+msgid "the content panel"
+msgstr ""
+
+msgid "the admin"
+msgstr ""
+
+msgid "uploads"
+msgstr ""
+
+msgid "static files"
+msgstr ""
+
+msgid "page background"
+msgstr ""
+
+msgid "surface"
+msgstr ""
+
+#, python-format
+msgid "Contrast with the %(label)s is %(ratio).2f:1, needs %(floor)s:1."
+msgstr ""
+
+#, python-format
+msgid "/%(route)s/ belongs to %(owner)s."
+msgstr ""
+
+#, python-format
+msgid "A %(kind)s field needs settings only the admin has."
+msgstr ""
+
+msgid "pick another name"
+msgstr ""
+
+#, python-format
+msgid "A field with the key %(key)r already exists."
 msgstr ""
 
 msgid "Pieces of work"
