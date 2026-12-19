@@ -8,7 +8,7 @@ jobs = 1
 [tools]
 python = "3.14.7"
 pipx = "1.17.6"
-"pipx:poetry" = "2.5.1"
+"pipx:poetry" = "2.5.3"
 
 [env]
 _.python.venv = { path = ".venv", create = true }
