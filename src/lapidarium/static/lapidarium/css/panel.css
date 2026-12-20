@@ -305,6 +305,7 @@ body { line-height: 1.45; }
   max-width: 520px;
 
   & label { color: var(--color-text-muted); }
+  & .input { flex: 1 1 14rem; }
 }
 
 .panel-table {
