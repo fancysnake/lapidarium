@@ -417,7 +417,6 @@ body { line-height: 1.45; }
   color: var(--color-text);
   font: inherit;
 }
-.form__field .input { flex: none; }
 .panel-form textarea.input { padding-block: var(--space-3); }
 .panel-form input[type="color"] {
   width: 46px;

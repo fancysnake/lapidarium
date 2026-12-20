@@ -193,6 +193,8 @@ textarea.input { min-height: 10rem; padding-block: var(--space-3); }
 
 .form { display: flex; flex-direction: column; gap: var(--space-4); max-width: 40rem; }
 .form__field { display: flex; flex-direction: column; gap: var(--space-1); }
+/* .input's flex-basis is a width; in this column it would become a height. */
+.form__field .input { flex: none; }
 .form__errors { margin: 0; padding: 0; list-style: none; color: var(--color-text-strong); font-weight: 700; }
 .form__trap { position: absolute; left: -10000px; }
 
