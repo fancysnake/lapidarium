@@ -180,6 +180,24 @@ def test_a_tag_longer_than_a_tag_name_may_be_is_refused(staff):
     assert Entry.objects.count() == count
 
 
+@pytest.mark.parametrize("field", ("external_url", "syn_url"))
+def test_a_page_address_longer_than_the_database_keeps_is_refused(staff, field):
+    count = Entry.objects.count()
+
+    response = staff.post(
+        "/panel/types/session/add/",
+        {
+            "title": "Bal",
+            "summary": "Raz.",
+            "new_text_text": "Zdanie.",
+            field: "https://example.com/" + "a" * 190,
+        },
+    )
+
+    assert list(response.context["form"].errors) == [field]
+    assert Entry.objects.count() == count
+
+
 def test_missing_required_values_are_reported_and_nothing_is_saved(staff):
     count = Entry.objects.count()
 

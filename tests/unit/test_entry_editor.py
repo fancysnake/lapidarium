@@ -165,6 +165,15 @@ def test_a_free_slug_made_from_a_long_title_fits_the_address_limit():
     assert slug == "a" * 253 + "-2"
 
 
+def test_a_title_that_grows_in_latin_letters_still_fits_the_address_limit():
+    service, entries = _service()
+
+    slug = service.save("session", "", data=_data(title="ﬁ" * 255))
+
+    assert slug == "fi" * 127 + "f"
+    assert entries.save.call_args.args[0]["slug"] == slug
+
+
 def test_a_title_without_latin_letters_needs_a_typed_address():
     service, _ = _service()
 

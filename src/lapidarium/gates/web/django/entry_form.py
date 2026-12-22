@@ -231,6 +231,7 @@ class EntryForm(forms.Form):
     )
     external_url = forms.URLField(
         label=_("External page"),
+        max_length=_URL_MAX_LENGTH,
         required=False,
         help_text=_("Canonical page elsewhere, e.g. itch.io or GitHub."),
         widget=forms.URLInput(attrs={"class": "input"}),
@@ -429,6 +430,7 @@ class EntryForm(forms.Form):
         )
         self.fields["syn_url"] = forms.URLField(
             label=_("Address on the platform"),
+            max_length=_URL_MAX_LENGTH,
             required=False,
             widget=forms.URLInput(attrs={"class": "input"}),
         )

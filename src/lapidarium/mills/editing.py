@@ -176,6 +176,7 @@ def _free_slug(title: str, taken: set[str]) -> str:
     """Return a slug made from `title` that is not in `taken`; blank if none can be."""
     if not (base := label_key(title).replace("_", "-")):
         return ""
+    base = base[:LONG_LENGTH]
     slug, number = base, 1
     while slug in taken:
         number += 1
