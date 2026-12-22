@@ -4,6 +4,7 @@ import pytest
 
 from lapidarium.mills.theme import ThemeService
 from lapidarium.pacts.theme import REQUIRED_TOKENS, ProblemLevel, ThemeDTO, ThemeProblem
+from lapidarium.specs import CONTRAST_FLOOR
 
 COMPLETE = dict.fromkeys(REQUIRED_TOKENS, "1rem") | {
     "--color-bg": "#ffffff",
@@ -320,3 +321,61 @@ def test_overrides_of_templates_the_engine_lacks_are_warnings():
 
     assert _codes(problems) == [ThemeProblem.STALE_OVERRIDE]
     assert "lapidarium/gone.html" in problems[0].message
+
+
+def test_a_missing_colour_leaves_the_other_pairs_checked():
+    tokens = {k: v for k, v in COMPLETE.items() if k != "--color-text"}
+    base = _theme(tokens=tokens | {"--color-brand": "#dddddd"})
+
+    assert ThemeProblem.LOW_CONTRAST in _codes(_service(base=base).check())
+
+
+def test_a_pair_checked_twice_leaves_the_later_pairs_checked():
+    tokens = COMPLETE | {
+        "--color-type-default-tint": "#ffffff",
+        "--color-surface": "#555555",
+    }
+
+    problems = _service(base=_theme(tokens=tokens)).check()
+
+    assert [p.message.split(" has")[0] for p in problems] == [
+        "--color-type-default on --color-surface (light)"
+    ]
+
+
+def test_a_pair_exactly_at_the_contrast_floor_passes(monkeypatch):
+    monkeypatch.setattr(
+        "lapidarium.mills.theme.contrast_ratio", lambda *_: CONTRAST_FLOOR
+    )
+
+    assert _service().check() == []
+
+
+def test_white_exactly_at_the_contrast_floor_reads_on_a_dark_background(monkeypatch):
+    monkeypatch.setattr(
+        "lapidarium.mills.theme.lowest_contrast", lambda *_: CONTRAST_FLOOR
+    )
+    dark = {
+        "--color-bg": "#121212",
+        "--color-surface": "#121212",
+        "--color-text": "#eeeeee",
+        "--color-brand": "#eeeeee",
+        "--color-brand-contrast": "#151515",
+        "--color-type-default": "#ffffff",
+        "--color-type-default-tint": "#2a2a2a",
+    }
+
+    assert _service(base=_theme(tokens=COMPLETE, dark_tokens=dark)).check() == []
+
+
+def test_a_dark_surface_is_checked_when_the_dark_background_is_the_light_one():
+    light = COMPLETE | {"--color-bg": "#808080"}
+    dark = {"--color-bg": "#808080", "--color-surface": "#808080"}
+    base = _theme(tokens=light, dark_tokens=dark)
+
+    messages = [p.message for p in _service(base=base).check()]
+
+    assert (
+        "No type colour reads on --color-surface (dark): white has"
+        " contrast 3.95:1 with it, needs 4.5:1."
+    ) in messages

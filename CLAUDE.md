@@ -9,6 +9,8 @@ Plan and content model: `PLAN.md` (local, untracked). Content model and principl
 `mise run pr-fix` is the same without the tingle debt budget, and is what the
 rituals repair until green.
 Narrow first: `mise run lint:ruff`, `mise run test:unit`, `mise run test:int`.
+Mutation tests: `mise run test:mutation` (mutmut over `mills`, killed by the
+unit suite only); not part of the gate, CI runs it on pushes to `main`.
 Dev server uses `db.sqlite3` (gitignored). For PostgreSQL: `mise run db`, then
 set `DATABASE_URL` in `mise.local.toml`.
 Docs site (MkDocs Material, `docs/`): `mise run site:dev` on :8001,

@@ -93,6 +93,7 @@ def test_validate_metadata_cleans_every_kind(metadata):
         "online": False,
         "format": "one-shot",
     }
+    assert isinstance(cleaned["players"], int)
 
 
 def test_validate_metadata_accepts_iso_date_strings(metadata):
@@ -161,6 +162,7 @@ def test_fit_metadata_fits_stored_values_or_says_why_not(metadata):
         entry_type,
         {
             "system": " Mothership ",
+            "notes": "",
             "played": "spring 2024",
             "players": 4.0,
             "online": False,

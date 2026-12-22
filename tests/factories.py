@@ -33,6 +33,7 @@ def schema_service(**overrides):
             "admin_url": "admin/",
             "media_url": "/media/",
             "static_url": "/static/",
+            "lightened": {},
             **overrides,
         }
     )

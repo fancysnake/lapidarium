@@ -24,7 +24,7 @@ from lapidarium.pacts.content import (
     RelationRole,
     TypeRole,
 )
-from lapidarium.specs import PAGE_SIZE, SEARCH_LIMIT, WHATS_NEW_HOME
+from lapidarium.specs import PAGE_SIZE, SEARCH_LIMIT, UPDATE_GAP, WHATS_NEW_HOME
 from tests.factories import (
     NOW,
     entry_dto,
@@ -106,7 +106,7 @@ def test_catalogue_unknown_types_entries_are_left_out():
 
 
 def test_catalogue_unknown_route_is_not_found():
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match="nope"):
         Catalogue([SESSION], []).by_route("nope")
 
 
@@ -404,7 +404,7 @@ def test_listing_lists_the_types_entries_newest_first():
 def test_listing_filters_offer_values_present_and_apply_the_selected():
     session = type_dto(
         route="sessions",
-        list_filters=["year", "tag", "system", "nope"],
+        list_filters=["nope", "year", "tag", "system"],
         fields=(field_dto("system"),),
     )
     entries = [
@@ -497,7 +497,7 @@ def test_listing_pages():
 def test_listing_a_page_outside_the_list_is_not_found(page):
     service, _ = _service(entries=[entry_dto()])
 
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match=f"page {page}"):
         service.listing("sessions", filters={}, page=page)
 
 
@@ -698,3 +698,48 @@ def test_listing_an_empty_list_is_no_grid():
     service, _ = _service()
 
     assert service.listing("sessions", filters={}, page=1).layout == Layout.ARTICLE
+
+
+def test_catalogue_facts_go_on_after_a_relation_field():
+    tune = type_dto(
+        "song",
+        route="songs",
+        fields=(
+            field_dto(
+                "inspired_by",
+                FieldKind.RELATION,
+                target_type="session",
+                show_on_card=True,
+            ),
+            field_dto("mood", show_on_card=True),
+        ),
+    )
+    song = entry_dto("ballad", "song", metadata={"mood": "calm"})
+
+    assert Catalogue([SESSION, tune], [song]).card(song).facts == (
+        FactDTO(label="Mood", kind=FieldKind.TEXT, value="calm", refs=()),
+    )
+
+
+def test_detail_relates_the_entries_that_link_to_it():
+    ballad = entry_dto(
+        "ballad", "song", relations=(relation_dto("inspired_by", "moose"),)
+    )
+    service, _ = _service(types=[SESSION, SONG], entries=[entry_dto("moose"), ballad])
+
+    detail = service.detail("sessions", "moose")
+
+    assert [c.entry.slug for c in detail.related] == ["ballad"]
+
+
+def test_an_event_that_ends_now_is_still_upcoming():
+    service, _ = _service(types=[EVENT], entries=[_event("now", days=0)])
+
+    assert [c.entry.slug for c in service.upcoming()] == ["now"]
+
+
+def test_an_entry_changed_exactly_the_update_gap_after_it_was_added_is_new():
+    edge = entry_dto("edge", created_at=NOW - UPDATE_GAP, updated_at=NOW)
+    service, _ = _service(entries=[edge])
+
+    assert [i.change for i in service.whats_new()] == [FeedChange.ADDED]

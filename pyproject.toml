@@ -52,6 +52,7 @@ django-coverage-plugin = "^3.2.2"
 django-stubs = "^6.0.5"
 djlint = "^1.46.2"
 import-linter = "^2.15"
+mutmut = "^3.8.0"
 mypy = "^2.2.0"
 pip-audit = "^2.10.1"
 pylint = "^4.0.3"
@@ -292,6 +293,24 @@ convention = "pep257"
 DJANGO_SETTINGS_MODULE = "lapidarium.edges.settings"
 pythonpath = ["src", "."]
 testpaths = ["tests"]
+
+# MUTMUT
+
+[tool.mutmut]
+# NOTE: two layers only. `mills` is the one the unit suite owns, and `specs` is
+# the pure rules those same tests reach through it. A mutant in any other layer
+# survives whatever only the integration suite could have killed, so mutating
+# `src` wholesale reports noise instead of gaps.
+source_paths = ["src/lapidarium/mills", "src/lapidarium/specs.py"]
+pytest_add_cli_args_test_selection = ["tests/unit"]
+# NOTE: mutmut runs the suite from a copy of the tree, so everything the unit
+# suite imports or loads has to be copied beside the mutants.
+also_copy = ["src/lapidarium"]
+# NOTE: `typing.cast` ignores its quoted type at runtime, so a mutant of it never
+# changes behaviour. `zip(strict=True)` only raises when the lengths differ, and
+# the one call zips two colours of three channels each. No channel of 0 to 255
+# lands on the linear threshold, so `<=` and `<` split them alike.
+do_not_mutate_patterns = ['\bcast\("', 'strict=True', '<= _LINEAR_THRESHOLD']
 
 # IMPORT LINTER
 

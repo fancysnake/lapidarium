@@ -4,7 +4,7 @@ import pytest
 
 from lapidarium.mills.content import type_to_data
 from lapidarium.mills.type_changes import TypeChangeService
-from lapidarium.pacts.content import FieldKind, NotFoundError, PartKind
+from lapidarium.pacts.content import FieldKind, NotFoundError, PartKind, UrlKind
 from lapidarium.pacts.purposes import (
     ConsentNeededError,
     FieldsInUseError,
@@ -56,7 +56,7 @@ def test_entry_type_is_found_by_key():
     service = _service(_types_with(song))
 
     assert service.entry_type("song") == song
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match="album"):
         service.entry_type("album")
 
 
@@ -362,3 +362,50 @@ def test_field_use_lists_the_entries_holding_a_value():
     for type_key, field_key in (("song", "album"), ("album", "live")):
         with pytest.raises(NotFoundError):
             service.field_use(type_key, field_key)
+
+
+def test_a_new_kind_drops_the_host_rule_and_the_target_of_the_old_one():
+    song = type_dto(
+        "song",
+        fields=[
+            field_dto("clip", FieldKind.URL, url_kind=UrlKind.YOUTUBE),
+            field_dto("inspired_by", FieldKind.RELATION, target_type="session"),
+        ],
+    )
+    types = _types_with(song, type_dto(route="sessions"))
+    kinds = {"clip": FieldKind.TEXT, "inspired_by": FieldKind.TEXT}
+
+    _service(types).change("song", _change(song, kinds=kinds), consent="")
+
+    [saved] = types.save_all.call_args.args[0]
+    assert [(f["kind"], f["url_kind"], f["target_type"]) for f in saved["fields"]] == [
+        (FieldKind.TEXT, UrlKind.ANY_HOST, ""),
+        (FieldKind.TEXT, UrlKind.ANY_HOST, ""),
+    ]
+
+
+def test_a_refused_kind_is_reported_beside_fields_that_are_fine():
+    song = type_dto("song", fields=[field_dto("album"), field_dto("year")])
+    data = _change(
+        song,
+        kinds={"album": FieldKind.CHOICE},
+        added={"label": "Year out", "kind": FieldKind.NUMBER},
+    )
+
+    with pytest.raises(TypeValidationError) as caught:
+        _service(_types_with(song)).change("song", data, consent="")
+
+    assert english(caught.value.messages) == [
+        "A choice field needs settings only the admin has."
+    ]
+
+
+def test_refusing_a_part_no_entry_holds_has_no_effect():
+    song = type_dto("song", allowed_parts=[PartKind.TEXT, PartKind.IMAGE])
+    types = _types_with(song, entries=12, holders={PartKind.TEXT: 12})
+
+    planned = _service(types).plan_change(
+        "song", _change(song, allowed_parts=[PartKind.TEXT])
+    )
+
+    assert planned.effects == ()
