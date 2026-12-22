@@ -1,14 +1,15 @@
 """The entries as the content panel lists and edits them, drafts among them."""
 
 from collections import defaultdict
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, cast, override
 
 from lapidarium.mills.catalogue import page_of
-from lapidarium.mills.metadata import validate_metadata
-from lapidarium.mills.schema import label_key, slug_errors
+from lapidarium.mills.metadata import fit_metadata, validate_metadata
+from lapidarium.mills.schema import label_key, missing_relation_fields, slug_errors
 from lapidarium.pacts.content import (
+    BUILTIN_DEFAULTS,
     CONTAINER_ROLES,
-    ROLE_BUILTINS,
+    LONG_LENGTH,
     EntryRefDTO,
     EntryStatus,
     FieldKind,
@@ -16,6 +17,7 @@ from lapidarium.pacts.content import (
     NotFoundError,
     RelationEndDTO,
     RelationRole,
+    unused_builtins,
 )
 from lapidarium.pacts.editing import (
     METADATA_ERRORS,
@@ -52,7 +54,7 @@ if TYPE_CHECKING:
     from lapidarium.pacts.db import TransactionProtocol
 
 type _EntryKey = tuple[str, str]
-type _Errors = defaultdict[str, list[str]]
+type _Errors = defaultdict[str, list[Message | str]]
 
 
 class EditingService(EditingServiceProtocol):
@@ -162,15 +164,8 @@ def _clean_metadata(
 
 def _used_builtins(data: EntryEditData, role: TypeRole) -> BuiltinValues:
     """Return the role-dependent built-ins, those the role does not use left empty."""
-    used = ROLE_BUILTINS[role]
-    return {
-        "date": data["date"] if "date" in used else None,
-        "start_at": data["start_at"] if "start_at" in used else None,
-        "end_at": data["end_at"] if "end_at" in used else None,
-        "location": data["location"] if "location" in used else "",
-        "is_online": data["is_online"] and "is_online" in used,
-        "outcome": data["outcome"] if "outcome" in used else "",
-    }
+    values = {k: v for k, v in data.items() if k in BUILTIN_DEFAULTS}
+    return cast("BuiltinValues", {**values, **unused_builtins(role)})
 
 
 def _title(entry: EntryDTO) -> str:
@@ -184,7 +179,8 @@ def _free_slug(title: str, taken: set[str]) -> str:
     slug, number = base, 1
     while slug in taken:
         number += 1
-        slug = f"{base}-{number}"
+        suffix = f"-{number}"
+        slug = base[: LONG_LENGTH - len(suffix)] + suffix
     return slug
 
 
@@ -236,11 +232,17 @@ class EntryEditorService(EntryEditorServiceProtocol):
             key: [e for e in others if e.type_key == target]
             for key, target in fields.items()
         }
+        entry = entries[type_key, slug] if slug else None
+        linked = {r.role for r in entry.relations} if entry else set()
         return EntryFormDTO(
             entry_type=entry_type,
-            entry=entries[type_key, slug] if slug else None,
+            entry=entry,
             assets=tuple(self._assets.list_all()),
+            fits=fit_metadata(entry_type, entry.metadata if entry else {}),
             roles=self._schema.relation_roles(entry_type),
+            required_roles=frozenset(
+                f.key for f in missing_relation_fields(entry_type, linked)
+            ),
             targets={
                 role: tuple(_ref(e) for e in sorted(found, key=_title))
                 for role, found in targets.items()
@@ -266,7 +268,9 @@ class EntryEditorService(EntryEditorServiceProtocol):
         metadata = _clean_metadata(entry_type, data, errors=errors)
         if any(not link["platform"] or not link["url"] for link in data["syndication"]):
             errors["syndication"].append(
-                "Give both the platform and the address, or neither."
+                Message(
+                    gettext_noop("Give both the platform and the address, or neither.")
+                )
             )
         self._check_files(data, entry_type, errors=errors)
         relations = list(
@@ -288,8 +292,12 @@ class EntryEditorService(EntryEditorServiceProtocol):
             and _linked_from_published((type_key, slug), entries)
         ):
             errors["status"].append(
-                "Published entries link here. Unlink them first, or keep this"
-                " entry published."
+                Message(
+                    gettext_noop(
+                        "Published entries link here. Unlink them first, or keep"
+                        " this entry published."
+                    )
+                )
             )
         if found := {key: messages for key, messages in errors.items() if messages}:
             raise EntryValidationError(found)
@@ -318,15 +326,23 @@ class EntryEditorService(EntryEditorServiceProtocol):
         """Return the slug to save under: the asked one, the kept one, or a new one."""
         if asked := data["slug"]:
             name = Message(gettext_noop("Address"))
-            errors["slug"].extend(str(e) for e in slug_errors(name, asked))
+            errors["slug"].extend(slug_errors(name, asked))
             if asked in taken:
-                errors["slug"].append("Another entry of this type uses this address.")
+                errors["slug"].append(
+                    Message(
+                        gettext_noop("Another entry of this type uses this address.")
+                    )
+                )
             return asked
         if slug:
             return slug
         if not (made := _free_slug(data["title"], taken)):
             errors["slug"].append(
-                "No address can be made from this title. Type an address."
+                Message(
+                    gettext_noop(
+                        "No address can be made from this title. Type an address."
+                    )
+                )
             )
         return made
 
@@ -336,12 +352,13 @@ class EntryEditorService(EntryEditorServiceProtocol):
         """Check the cover and the parts against the stored files and the type."""
         alts = {asset.path: asset.alt for asset in self._assets.list_all()}
         if data["cover"] and data["cover"] not in alts:
-            errors["cover"].append("This file is not among the media.")
+            errors["cover"].append(
+                Message(gettext_noop("This file is not among the media."))
+            )
         for part in data["parts"]:
             if part["asset"] and part["asset"] not in alts:
-                errors["parts"].append(
-                    f"The file {part['asset']!r} is not among the media."
-                )
+                template = gettext_noop("The file %(path)r is not among the media.")
+                errors["parts"].append(Message(template, path=part["asset"]))
                 continue
             alt = alts[part["asset"]] if part["asset"] else None
             errors["parts"].extend(self._schema.check_part(part, alt))
@@ -356,7 +373,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
         source: RelationEndDTO,
         types: Mapping[str, EntryTypeDTO],
         entries: Mapping[_EntryKey, EntryDTO],
-    ) -> list[str]:
+    ) -> list[Message | str]:
         """Return what is wrong with the links out of the entry at `key`."""
 
         def containers(keys: set[_EntryKey]) -> list[_EntryKey]:
@@ -368,12 +385,13 @@ class EntryEditorService(EntryEditorServiceProtocol):
                 if r.role == RelationRole.PART_OF
             ]
 
-        found: list[str] = []
+        found: list[Message | str] = []
         for relation in relations:
             if (target := (relation["target_type"], relation["target_slug"])) == key:
-                found.append("An entry cannot link to itself.")
+                found.append(Message(gettext_noop("An entry cannot link to itself.")))
             elif (linked := entries.get(target)) is None:
-                found.append(f"There is no entry {'/'.join(target)}.")
+                template = gettext_noop("There is no entry %(entry)s.")
+                found.append(Message(template, entry="/".join(target)))
             else:
                 end = RelationEndDTO(
                     entry_type=types[linked.type_key], status=linked.status

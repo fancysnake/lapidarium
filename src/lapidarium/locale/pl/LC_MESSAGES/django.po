@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 14:19+0100\n"
+"POT-Creation-Date: 2026-12-22 15:43+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: Polish\n"
@@ -14,116 +14,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
-
-msgid "Your e-mail"
-msgstr "Twój e-mail"
-
-msgid "Your name"
-msgstr "Twoje imię"
-
-msgid "Message"
-msgstr "Wiadomość"
-
-msgid "Name"
-msgstr "Imię i nazwisko"
-
-msgid "Handle"
-msgstr "Pseudonim"
-
-msgid "Tagline"
-msgstr "Hasło"
-
-msgid "Bio"
-msgstr "Bio"
-
-msgid "Markdown."
-msgstr "Markdown."
-
-msgid "E-mail for the contact form"
-msgstr "E-mail formularza kontaktowego"
-
-msgid "Leave blank to turn the contact form off."
-msgstr "Zostaw puste, aby wyłączyć formularz kontaktowy."
-
-msgid "Heading of the friends section"
-msgstr "Nagłówek sekcji przyjaciół"
-
-msgid "“Friends” when blank."
-msgstr "Gdy puste: „Przyjaciele”."
-
-msgid "Intro of the friends section"
-msgstr "Wstęp sekcji przyjaciół"
-
-msgid "Name of one"
-msgstr "Nazwa jednego"
-
-msgid "Name of many"
-msgstr "Nazwa wielu"
-
-msgid "Address"
-msgstr "Adres"
-
-msgid "The list lives at /address/ on the site."
-msgstr "Lista jest na stronie pod /adres/."
-
-msgid "Colour"
-msgstr "Kolor"
-
-msgid "Parts an entry may hold"
-msgstr "Części, które wpis może zawierać"
-
-msgid "Parts an entry must hold"
-msgstr "Części, które wpis musi zawierać"
-
-msgid "Show in the menu"
-msgstr "Pokaż w menu"
-
-msgid "Each entry has its own page"
-msgstr "Każdy wpis ma własną stronę"
-
-msgid "Show a door on the home page"
-msgstr "Pokaż drzwi na stronie głównej"
-
-msgid "Key"
-msgstr "Klucz"
-
-msgid "Names the type in exports. Made from the name when blank."
-msgstr "Nazywa rodzaj w eksportach. Gdy pusty, powstaje z nazwy."
-
-msgid "Name of a new field"
-msgstr "Nazwa nowego pola"
-
-msgid "Leave blank to add none."
-msgstr "Zostaw puste, aby nie dodawać pola."
-
-msgid "Kind of the new field"
-msgstr "Rodzaj nowego pola"
-
-#, python-format
-msgid "Kind of “%(field)s”"
-msgstr "Rodzaj pola „%(field)s”"
-
-#, python-format
-msgid "Remove “%(field)s”"
-msgstr "Usuń „%(field)s”"
-
-msgid "File"
-msgstr "Plik"
-
-msgid "Alt text"
-msgstr "Tekst alternatywny"
-
-msgid "Required for images; for memes, transcribe the text."
-msgstr "Wymagany dla obrazów; dla memów przepisz tekst."
-
-msgid "New folder"
-msgstr "Nowy folder"
-
-msgid "Lowercase letters, digits, hyphens and underscores. The name becomes a part of the address of each file in the folder."
-msgstr "Małe litery, cyfry, łączniki i podkreślenia. Nazwa staje się częścią adresu każdego pliku w folderze."
-
-msgid "The path of the folder would be too long. Use a shorter name."
-msgstr "Ścieżka folderu byłaby zbyt długa. Użyj krótszej nazwy."
 
 msgid "Text"
 msgstr "Tekst"
@@ -136,6 +26,9 @@ msgstr "Dźwięk"
 
 msgid "Image"
 msgstr "Obraz"
+
+msgid "File"
+msgstr "Plik"
 
 msgid "Link"
 msgstr "Link"
@@ -189,6 +82,9 @@ msgstr "Jedno zdanie na karty i podglądy linków."
 msgid "Published on the site"
 msgstr "Opublikowany na stronie"
 
+msgid "Address"
+msgstr "Adres"
+
 msgid "The last part of the entry's address. Made from the title when blank."
 msgstr "Ostatnia część adresu wpisu. Gdy pusta, powstaje z tytułu."
 
@@ -215,6 +111,9 @@ msgstr "Ukryj w „Co nowego”"
 
 msgid "Cover"
 msgstr "Okładka"
+
+msgid "Markdown."
+msgstr "Markdown."
 
 msgid "Address (URL)"
 msgstr "Adres (URL)"
@@ -255,6 +154,111 @@ msgstr "Adres na platformie"
 
 msgid "The same entry elsewhere"
 msgstr "Ten sam wpis gdzie indziej"
+
+#, python-format
+msgid "A tag may have at most %(limit)d characters."
+msgstr "Tag może mieć najwyżej %(limit)d znaków."
+
+msgid "Your e-mail"
+msgstr "Twój e-mail"
+
+msgid "Your name"
+msgstr "Twoje imię"
+
+msgid "Message"
+msgstr "Wiadomość"
+
+msgid "Name"
+msgstr "Imię i nazwisko"
+
+msgid "Handle"
+msgstr "Pseudonim"
+
+msgid "Tagline"
+msgstr "Hasło"
+
+msgid "Bio"
+msgstr "Bio"
+
+msgid "E-mail for the contact form"
+msgstr "E-mail formularza kontaktowego"
+
+msgid "Leave blank to turn the contact form off."
+msgstr "Zostaw puste, aby wyłączyć formularz kontaktowy."
+
+msgid "Heading of the friends section"
+msgstr "Nagłówek sekcji przyjaciół"
+
+msgid "“Friends” when blank."
+msgstr "Gdy puste: „Przyjaciele”."
+
+msgid "Intro of the friends section"
+msgstr "Wstęp sekcji przyjaciół"
+
+msgid "Name of one"
+msgstr "Nazwa jednego"
+
+msgid "Name of many"
+msgstr "Nazwa wielu"
+
+msgid "The list lives at /address/ on the site."
+msgstr "Lista jest na stronie pod /adres/."
+
+msgid "Colour"
+msgstr "Kolor"
+
+msgid "Parts an entry may hold"
+msgstr "Części, które wpis może zawierać"
+
+msgid "Parts an entry must hold"
+msgstr "Części, które wpis musi zawierać"
+
+msgid "Show in the menu"
+msgstr "Pokaż w menu"
+
+msgid "Each entry has its own page"
+msgstr "Każdy wpis ma własną stronę"
+
+msgid "Show a door on the home page"
+msgstr "Pokaż drzwi na stronie głównej"
+
+msgid "Key"
+msgstr "Klucz"
+
+msgid "Names the type in exports. Made from the name when blank."
+msgstr "Nazywa rodzaj w eksportach. Gdy pusty, powstaje z nazwy."
+
+msgid "Name of a new field"
+msgstr "Nazwa nowego pola"
+
+msgid "Leave blank to add none."
+msgstr "Zostaw puste, aby nie dodawać pola."
+
+msgid "Kind of the new field"
+msgstr "Rodzaj nowego pola"
+
+#, python-format
+msgid "Kind of “%(field)s”"
+msgstr "Rodzaj pola „%(field)s”"
+
+#, python-format
+msgid "Remove “%(field)s”"
+msgstr "Usuń „%(field)s”"
+
+msgid "Alt text"
+msgstr "Tekst alternatywny"
+
+msgid "Required for images; for memes, transcribe the text."
+msgstr "Wymagany dla obrazów; dla memów przepisz tekst."
+
+msgid "New folder"
+msgstr "Nowy folder"
+
+msgid "Lowercase letters, digits, hyphens and underscores. The name becomes a part of the address of each file in the folder."
+msgstr "Małe litery, cyfry, łączniki i podkreślenia. Nazwa staje się częścią adresu każdego pliku w folderze."
+
+msgid "The path of the folder would be too long. Use a shorter name."
+msgstr "Ścieżka folderu byłaby zbyt długa. Użyj krótszej nazwy."
 
 msgid "A file already has this name. Use another name."
 msgstr "Plik ma już taką nazwę. Użyj innej nazwy."
@@ -322,7 +326,6 @@ msgstr "adres"
 msgid "Dark-scheme colour"
 msgstr "Kolor w trybie ciemnym"
 
-#, python-brace-format
 msgid "Stored “{}” no longer fits: {}"
 msgstr "Zapisana wartość „{}” już nie pasuje: {}"
 
@@ -754,6 +757,29 @@ msgstr "Podgląd motywu"
 
 msgid "Slug"
 msgstr "Slug"
+
+msgid "Give both the platform and the address, or neither."
+msgstr "Podaj platformę i adres albo żadne z nich."
+
+msgid "Published entries link here. Unlink them first, or keep this entry published."
+msgstr "Opublikowane wpisy tu linkują. Najpierw usuń te powiązania albo zostaw ten wpis opublikowany."
+
+msgid "Another entry of this type uses this address."
+msgstr "Inny wpis tego rodzaju używa już tego adresu."
+
+msgid "No address can be made from this title. Type an address."
+msgstr "Z tego tytułu nie da się zrobić adresu. Wpisz adres."
+
+msgid "This file is not among the media."
+msgstr "Tego pliku nie ma wśród mediów."
+
+#, python-format
+msgid "The file %(path)r is not among the media."
+msgstr "Pliku %(path)r nie ma wśród mediów."
+
+#, python-format
+msgid "There is no entry %(entry)s."
+msgstr "Nie ma wpisu %(entry)s."
 
 msgid "set one under Advanced"
 msgstr "ustaw go w sekcji „Zaawansowane”"
@@ -1647,9 +1673,6 @@ msgstr "ładuje się po kliknięciu"
 
 msgid "Play the video"
 msgstr "Odtwórz nagranie"
-
-#~ msgid "Give both the platform and the address, or neither."
-#~ msgstr "Podaj platformę i adres albo żadne z nich."
 
 #~ msgid "Pick a purpose to create a type, or a type to change it."
 #~ msgstr "Wybierz cel, aby utworzyć rodzaj, albo rodzaj, aby go zmienić."

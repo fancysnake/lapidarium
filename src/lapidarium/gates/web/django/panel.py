@@ -9,10 +9,10 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
+from lapidarium.gates.web.django.entry_form import EntryForm
 from lapidarium.gates.web.django.forms import (
     AltForm,
     ChangeTypeForm,
-    EntryForm,
     FolderForm,
     NewTypeForm,
     ProfileForm,
@@ -86,18 +86,15 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
         page = services.content.editor.form(type_key, slug)
     except NotFoundError as exc:
         raise Http404 from exc
-    stored = page.entry.metadata if page.entry else {}
-    form = EntryForm(
-        request.POST or None,
-        page=page,
-        fits=services.metadata.fit_metadata(page.entry_type, stored),
-    )
+    form = EntryForm(request.POST or None, page=page)
     if form.is_valid():
         try:
             saved = services.content.editor.save(type_key, slug, data=form.to_data())
         except EntryValidationError as exc:
             form.place_errors(exc.errors)
         else:
+            if not request.user.has_perm("lapidarium_db.change_entry"):
+                return HttpResponseRedirect(_page_url("panel_entries", type=type_key))
             address = reverse(
                 "panel_entry", kwargs={"type_key": type_key, "slug": saved}
             )

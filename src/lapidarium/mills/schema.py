@@ -36,8 +36,16 @@ from lapidarium.pacts.services import SchemaServiceProtocol
 from lapidarium.specs import CONTRAST_FLOOR, SLUG_PATTERN, gettext_noop
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+    from collections.abc import (
+        Callable,
+        Collection,
+        Hashable,
+        Iterable,
+        Mapping,
+        Sequence,
+    )
 
+    from lapidarium.pacts.content import FieldDefinitionDTO
     from lapidarium.pacts.theme import SchemeColoursDTO
 
 _BLANK = frozenset({None, ""})
@@ -79,6 +87,17 @@ def url_errors(url: str) -> list[str]:
 
 
 _KEY = Message(gettext_noop("Key"))
+
+
+def missing_relation_fields(
+    entry_type: EntryTypeDTO, linked: Collection[str]
+) -> list[FieldDefinitionDTO]:
+    """Return the type's required relation fields that no role in `linked` fills."""
+    return [
+        f
+        for f in entry_type.fields
+        if f.kind == FieldKind.RELATION and f.required and f.key not in linked
+    ]
 
 
 def slug_errors(name: Message, value: str) -> list[Message]:
@@ -331,14 +350,8 @@ class SchemaService(SchemaServiceProtocol):
     def check_relation_roles(
         self, entry_type: EntryTypeDTO, roles: Iterable[str]
     ) -> list[str]:
-        linked = set(roles)
-        if missing := [
-            f.label
-            for f in entry_type.fields
-            if f.kind == FieldKind.RELATION and f.required and f.key not in linked
-        ]:
-            return [f"Link at least one entry as: {', '.join(missing)}."]
-        return []
+        missing = [f.label for f in missing_relation_fields(entry_type, set(roles))]
+        return [f"Link at least one entry as: {', '.join(missing)}."] if missing else []
 
     @override
     def derive_tint(self, colour: str) -> str:

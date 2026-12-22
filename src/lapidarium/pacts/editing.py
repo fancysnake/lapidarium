@@ -11,11 +11,14 @@ from lapidarium.pacts.content import (
     EntryStatus,
     EntryTypeDTO,
     MediaAssetDTO,
+    MetadataFitDTO,
     MetadataInput,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+    from lapidarium.pacts.messages import Message
 
 # Prefix of the error key of a metadata field: `metadata.<field key>`.
 METADATA_ERRORS = "metadata."
@@ -35,10 +38,11 @@ class EntryValidationError(Exception):
     """An entry that breaks the content rules.
 
     Messages are grouped by the key of `EntryEditData` they are about;
-    a metadata field has the key `metadata.<field key>`.
+    a metadata field has the key `metadata.<field key>`. A `Message` is for
+    the gate to translate; a `str` is shown as it is.
     """
 
-    def __init__(self, errors: Mapping[str, Sequence[str]]) -> None:
+    def __init__(self, errors: Mapping[str, Sequence[Message | str]]) -> None:
         super().__init__(
             "; ".join(f"{key}: {msg}" for key, msgs in errors.items() for msg in msgs)
         )
@@ -48,8 +52,10 @@ class EntryValidationError(Exception):
 class EntryFormDTO(BaseModel):
     """What the form of one entry offers.
 
-    `entry` is `None` for a new entry. `roles` labels each role a link of the
-    type can take, and `targets` lists the entries each role can link to.
+    `entry` is `None` for a new entry. `fits` holds how its stored metadata
+    fits the type's fields now. `roles` labels each role a link of the type can
+    take, `required_roles` names those the entry still needs a link for, and
+    `targets` lists the entries each role can link to.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -57,7 +63,9 @@ class EntryFormDTO(BaseModel):
     entry_type: EntryTypeDTO
     entry: EntryDTO | None
     assets: tuple[MediaAssetDTO, ...]
+    fits: dict[str, MetadataFitDTO]
     roles: dict[str, str]
+    required_roles: frozenset[str]
     targets: dict[str, tuple[EntryRefDTO, ...]]
 
 

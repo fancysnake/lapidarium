@@ -110,6 +110,17 @@ def fit_value(
         return MetadataFitDTO(misfit=str(exc))
 
 
+def fit_metadata(
+    entry_type: EntryTypeDTO, stored: Mapping[str, MetadataValue]
+) -> dict[str, MetadataFitDTO]:
+    """Return how each stored value fits its field now; empty ones are left out."""
+    fits: dict[str, MetadataFitDTO] = {}
+    for field in entry_type.fields:
+        if (fit := fit_value(field, stored.get(field.key))) is not None:
+            fits[field.key] = fit
+    return fits
+
+
 def fitted_metadata(
     entry_type: EntryTypeDTO, stored: Mapping[str, MetadataValue]
 ) -> Metadata:
@@ -155,8 +166,4 @@ class MetadataService(MetadataServiceProtocol):
     def fit_metadata(
         self, entry_type: EntryTypeDTO, stored: Mapping[str, MetadataValue]
     ) -> dict[str, MetadataFitDTO]:
-        fits: dict[str, MetadataFitDTO] = {}
-        for field in entry_type.fields:
-            if (fit := fit_value(field, stored.get(field.key))) is not None:
-                fits[field.key] = fit
-        return fits
+        return fit_metadata(entry_type, stored)

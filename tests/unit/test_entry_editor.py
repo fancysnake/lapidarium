@@ -36,9 +36,9 @@ SONG = type_dto("song", label="Song")
 PROJECT = type_dto("project", label="Project", role=TypeRole.CONTAINER_OUTCOME)
 
 
-def _service(entries=(), assets=()):
-    types = MagicMock()
-    types.list_all.return_value = [SESSION, SONG, PROJECT]
+def _service(entries=(), assets=(), *, types=(SESSION, SONG, PROJECT)):
+    type_repo = MagicMock()
+    type_repo.list_all.return_value = list(types)
     entry_repo = MagicMock()
     entry_repo.list_all.return_value = list(entries)
     asset_repo = MagicMock()
@@ -48,7 +48,7 @@ def _service(entries=(), assets=()):
     service = EntryEditorService(
         schema=schema_service(),
         transaction=MagicMock(),
-        types=types,
+        types=type_repo,
         entries=entry_repo,
         assets=asset_repo,
     )
@@ -74,7 +74,7 @@ def _errors(service, stored="", **overrides):
     """Return what saving over the entry at `stored` refuses; blank makes a new one."""
     with pytest.raises(EntryValidationError) as caught:
         service.save("session", stored, data=_data(**overrides))
-    return caught.value.errors
+    return {key: [str(m) for m in msgs] for key, msgs in caught.value.errors.items()}
 
 
 def test_form_offers_the_entries_each_role_can_link_to():
@@ -99,6 +99,27 @@ def test_form_offers_the_entries_each_role_can_link_to():
         "related": ["ballad", "campaign", "elk"],
         "song": ["ballad"],
     }
+
+
+def test_form_names_the_roles_still_needing_a_link_and_fits_stored_metadata():
+    needs_song = type_dto(
+        "session",
+        fields=[
+            field_dto("system"),
+            field_dto("song", FieldKind.RELATION, target_type="song", required=True),
+        ],
+    )
+    entries = [
+        entry_dto("moose", metadata={"system": "Fate"}),
+        entry_dto("elk", relations=(relation_dto("song", "ballad", type_key="song"),)),
+        entry_dto("ballad", "song"),
+    ]
+    service, _ = _service(entries, types=[needs_song, SONG])
+
+    assert service.form("session", "moose").required_roles == {"song"}
+    assert service.form("session", "moose").fits["system"].value == "Fate"
+    assert service.form("session", "elk").required_roles == frozenset()
+    assert service.form("session").required_roles == {"song"}
 
 
 def test_form_of_a_new_entry_has_no_entry():
@@ -133,6 +154,15 @@ def test_a_new_entry_takes_a_free_slug_made_from_its_title():
     entries.set_relations.assert_called_once_with(
         "session", "moose-in-space-3", relations=[]
     )
+
+
+def test_a_free_slug_made_from_a_long_title_fits_the_address_limit():
+    title = "a" * 255
+    service, _ = _service([entry_dto(title)])
+
+    slug = service.save("session", "", data=_data(title=title))
+
+    assert slug == "a" * 253 + "-2"
 
 
 def test_a_title_without_latin_letters_needs_a_typed_address():

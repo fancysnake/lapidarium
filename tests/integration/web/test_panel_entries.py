@@ -149,6 +149,37 @@ def test_a_second_entry_with_the_same_title_gets_a_numbered_slug(staff):
     assert response["Location"] == "/panel/entries/session/bal-w-zamku-2/?saved=1"
 
 
+def test_staff_who_may_only_add_return_to_the_entries_of_the_type(site):
+    adder = get_user_model().objects.create_user("adder", password="pw", is_staff=True)
+    adder.user_permissions.set(Permission.objects.filter(codename="add_entry"))
+    site.force_login(adder)
+    data = {"title": "Nowa", "summary": "Raz.", "new_text_text": "Zdanie."}
+
+    response = site.post("/panel/types/session/add/", data)
+
+    assert response["Location"] == "/panel/entries/?type=session"
+    assert Entry.objects.filter(type__key="session", slug="nowa").exists()
+
+
+def test_a_tag_longer_than_a_tag_name_may_be_is_refused(staff):
+    count = Entry.objects.count()
+
+    response = staff.post(
+        "/panel/types/session/add/",
+        {
+            "title": "Bal",
+            "summary": "Raz.",
+            "new_text_text": "Zdanie.",
+            "tags": "krótki, " + "x" * 101,
+        },
+    )
+
+    assert response.context["form"].errors == {
+        "tags": ["A tag may have at most 100 characters."]
+    }
+    assert Entry.objects.count() == count
+
+
 def test_missing_required_values_are_reported_and_nothing_is_saved(staff):
     count = Entry.objects.count()
 
@@ -180,6 +211,23 @@ def test_an_error_on_an_advanced_input_opens_advanced(staff):
     }
     assert response.context["advanced_open"] is True
     assert "<details open>" in response.text
+
+
+def test_the_editor_reports_its_errors_in_the_language_of_the_panel(staff):
+    response = staff.post(
+        "/panel/types/session/add/",
+        {
+            "title": "Bal",
+            "summary": "Raz.",
+            "new_text_text": "Zdanie.",
+            "slug": "bal-w-zamku",
+        },
+        HTTP_ACCEPT_LANGUAGE="pl",
+    )
+
+    assert response.context["form"].errors == {
+        "slug": ["Inny wpis tego rodzaju używa już tego adresu."]
+    }
 
 
 def test_an_entry_opens_on_what_it_holds(staff):
