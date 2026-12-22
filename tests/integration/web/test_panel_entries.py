@@ -5,6 +5,7 @@ from http import HTTPStatus
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 
 from lapidarium.links.db.django.models import (
     Entry,
@@ -19,9 +20,16 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media_root")]
 
 @pytest.fixture(name="staff")
 def staff_fixture(site):
-    site.force_login(
-        get_user_model().objects.create_user("helper", password="pw", is_staff=True)
+    """Return a client signed in as staff that may add, change and delete entries."""
+    helper = get_user_model().objects.create_user(
+        "helper", password="pw", is_staff=True
     )
+    helper.user_permissions.set(
+        Permission.objects.filter(
+            codename__in=("add_entry", "change_entry", "delete_entry")
+        )
+    )
+    site.force_login(helper)
     return site
 
 
@@ -47,6 +55,19 @@ def test_the_entry_form_is_for_staff(site):
 
         assert response.status_code == HTTPStatus.FOUND
         assert response["Location"].startswith("/admin/login/")
+
+
+def test_each_entry_page_needs_its_permission(site):
+    site.force_login(
+        get_user_model().objects.create_user("guest", password="pw", is_staff=True)
+    )
+
+    assert [
+        site.get("/panel/types/session/add/").status_code,
+        site.get("/panel/entries/session/bal-w-zamku/").status_code,
+        site.post("/panel/entries/session/bal-w-zamku/delete/").status_code,
+    ] == [HTTPStatus.FORBIDDEN] * 3
+    assert Entry.objects.filter(slug="bal-w-zamku").exists()
 
 
 @pytest.mark.parametrize(

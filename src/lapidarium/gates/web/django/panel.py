@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import permission_required
 from django.http import Http404, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -114,6 +115,7 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
 
 
 @staff_member_required
+@permission_required("lapidarium_db.add_entry", raise_exception=True)
 @require_http_methods(["GET", "POST"])
 def panel_entry_new(request: RootRequest, key: str) -> HttpResponse:
     """Add an entry of the type."""
@@ -121,6 +123,7 @@ def panel_entry_new(request: RootRequest, key: str) -> HttpResponse:
 
 
 @staff_member_required
+@permission_required("lapidarium_db.change_entry", raise_exception=True)
 @require_http_methods(["GET", "POST"])
 def panel_entry(request: RootRequest, type_key: str, *, slug: str) -> HttpResponse:
     """Change the entry."""
@@ -128,6 +131,7 @@ def panel_entry(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
 
 
 @staff_member_required
+@permission_required("lapidarium_db.delete_entry", raise_exception=True)
 @require_POST
 def panel_entry_delete(
     request: RootRequest, type_key: str, *, slug: str

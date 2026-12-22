@@ -130,6 +130,11 @@ without it the entry is a draft.
 The form applies every rule of the type: required fields and parts, the parts
 it allows, and the rules for links between entries.
 
+The form checks the account's permissions. A new entry needs the permission
+to add entries, a change the permission to change them, and a deletion the
+permission to delete them. Without that permission, the panel answers
+"forbidden".
+
 To create a type, pick a purpose in the panel, such as a job, a craft or a
 section. The form opens on the purpose's suggested names, address and fields.
 **Preview** shows what the type will be before **Create** saves it. Settings a
