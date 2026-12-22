@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from lapidarium.gates.web.django.forms import (
     AltForm,
     ChangeTypeForm,
+    EntryForm,
     FolderForm,
     NewTypeForm,
     ProfileForm,
@@ -18,6 +19,7 @@ from lapidarium.gates.web.django.forms import (
 )
 from lapidarium.gates.web.django.rendering import RootRequest, render_page
 from lapidarium.pacts.content import EntryStatus, NotFoundError
+from lapidarium.pacts.editing import EntryValidationError
 from lapidarium.pacts.media import (
     FolderNotEmptyError,
     FolderPathTakenError,
@@ -53,7 +55,6 @@ def panel(request: RootRequest) -> HttpResponse:
         desk=services.content.editing.desk(),
         mechanics=services.purposes.overview(),
         upcoming=services.catalogue.upcoming(),
-        entry_add=reverse("admin:lapidarium_db_entry_add"),
     )
 
 
@@ -77,6 +78,68 @@ def panel_entries(request: RootRequest) -> HttpResponse:
     return render_page(request, "lapidarium/pages/panel_entries.html", entries=entries)
 
 
+def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpResponse:
+    """Show the form of an entry; a valid post saves it and opens the saved entry."""
+    services = request.services
+    try:
+        page = services.content.editor.form(type_key, slug)
+    except NotFoundError as exc:
+        raise Http404 from exc
+    stored = page.entry.metadata if page.entry else {}
+    form = EntryForm(
+        request.POST or None,
+        page=page,
+        fits=services.metadata.fit_metadata(page.entry_type, stored),
+    )
+    if form.is_valid():
+        try:
+            saved = services.content.editor.save(type_key, slug, data=form.to_data())
+        except EntryValidationError as exc:
+            form.place_errors(exc.errors)
+        else:
+            address = reverse(
+                "panel_entry", kwargs={"type_key": type_key, "slug": saved}
+            )
+            return HttpResponseRedirect(address + "?saved=1")
+    return render_page(
+        request,
+        "lapidarium/pages/panel_entry.html",
+        section="entries",
+        entry_type=page.entry_type,
+        entry=page.entry,
+        form=form,
+        advanced_open=form.advanced_open,
+        saved="saved" in request.GET,
+    )
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def panel_entry_new(request: RootRequest, key: str) -> HttpResponse:
+    """Add an entry of the type."""
+    return _entry_page(request, key, slug="")
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def panel_entry(request: RootRequest, type_key: str, *, slug: str) -> HttpResponse:
+    """Change the entry."""
+    return _entry_page(request, type_key, slug=slug)
+
+
+@staff_member_required
+@require_POST
+def panel_entry_delete(
+    request: RootRequest, type_key: str, *, slug: str
+) -> HttpResponse:
+    """Delete the entry, then show the entries of its type."""
+    try:
+        request.services.content.editor.delete(type_key, slug)
+    except NotFoundError as exc:
+        raise Http404 from exc
+    return HttpResponseRedirect(_page_url("panel_entries", type=type_key))
+
+
 @staff_member_required
 def panel_structure(request: RootRequest) -> HttpResponse:
     mechanics = request.services.purposes.overview()
@@ -86,7 +149,6 @@ def panel_structure(request: RootRequest) -> HttpResponse:
         request,
         "lapidarium/pages/panel_structure.html",
         mechanics=mechanics,
-        entry_add=reverse("admin:lapidarium_db_entry_add"),
         created=created if created in keys else None,
         changed="changed" in request.GET,
     )

@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The panel has its own entry form, which adds, changes and deletes entries.
+  It shows only what the entry must have: the title, the summary and what its
+  type requires. Everything else sits under **Advanced**.
+
+### Changed
+
+- The panel's entry buttons and titles open the panel's entry form, not the
+  admin.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

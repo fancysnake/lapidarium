@@ -410,6 +410,16 @@ class EntryRepository(EntryRepositoryProtocol):
         )
 
     @override
+    def rename(self, type_key: str, slug: str, *, to: str) -> None:
+        entry = _entry_by_key(type_key, slug)
+        entry.slug = to
+        entry.save(update_fields=["slug"])
+
+    @override
+    def delete(self, type_key: str, slug: str) -> None:
+        _entry_by_key(type_key, slug).delete()
+
+    @override
     def list_showcases(self) -> list[ShowcaseDTO]:
         items = ShowcaseItem.objects.select_related("entry__type")
         showcases = Showcase.objects.prefetch_related(Prefetch("items", queryset=items))

@@ -38,7 +38,7 @@ from lapidarium.mills.content import (
     LocalSetupService,
     PageClearingImportService,
 )
-from lapidarium.mills.editing import EditingService
+from lapidarium.mills.editing import EditingService, EntryEditorService
 from lapidarium.mills.maintenance import MaintenanceService
 from lapidarium.mills.media import MediaService
 from lapidarium.mills.metadata import MetadataService
@@ -187,6 +187,17 @@ class ContentServices(ContentServicesProtocol):
     def editing(self) -> EditingService:
         repos = self._repositories
         return EditingService(types=repos.entry_types, entries=repos.entries)
+
+    @cached_property
+    def editor(self) -> EntryEditorService:
+        repos = self._repositories
+        return EntryEditorService(
+            schema=self._schema,
+            transaction=DjangoTransaction(),
+            types=repos.entry_types,
+            entries=repos.entries,
+            assets=repos.media_assets,
+        )
 
     @cached_property
     def media(self) -> MediaService:

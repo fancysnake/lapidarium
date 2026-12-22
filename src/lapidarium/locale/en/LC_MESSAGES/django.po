@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 20:21+0100\n"
+"POT-Creation-Date: 2026-12-22 14:19+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -87,9 +87,6 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
-msgid "Slug"
-msgstr ""
-
 msgid "Names the type in exports. Made from the name when blank."
 msgstr ""
 
@@ -126,6 +123,137 @@ msgid "Lowercase letters, digits, hyphens and underscores. The name becomes a pa
 msgstr ""
 
 msgid "The path of the folder would be too long. Use a shorter name."
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Video"
+msgstr ""
+
+msgid "Audio"
+msgstr ""
+
+msgid "Image"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Part of"
+msgstr ""
+
+msgid "Related to"
+msgstr ""
+
+msgid "Ongoing"
+msgstr ""
+
+msgid "Finished"
+msgstr ""
+
+msgid "Abandoned"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Starts"
+msgstr ""
+
+msgid "Ends"
+msgstr ""
+
+msgid "Location"
+msgstr ""
+
+msgid "Online"
+msgstr ""
+
+msgid "Outcome"
+msgstr ""
+
+#, python-format
+msgid "The stored value no longer fits: %(reason)s"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "Summary"
+msgstr ""
+
+msgid "One sentence for cards and link previews."
+msgstr ""
+
+msgid "Published on the site"
+msgstr ""
+
+msgid "The last part of the entry's address. Made from the title when blank."
+msgstr ""
+
+msgid "Tags"
+msgstr ""
+
+msgid "Separate tags with commas."
+msgstr ""
+
+msgid "External page"
+msgstr ""
+
+msgid "Canonical page elsewhere, e.g. itch.io or GitHub."
+msgstr ""
+
+msgid "License"
+msgstr ""
+
+msgid "Featured"
+msgstr ""
+
+msgid "Hide from “What's new”"
+msgstr ""
+
+msgid "Cover"
+msgstr ""
+
+msgid "Address (URL)"
+msgstr ""
+
+msgid "Caption"
+msgstr ""
+
+msgid "Position"
+msgstr ""
+
+msgid "Remove this part"
+msgstr ""
+
+#, python-format
+msgid "Add: %(kind)s"
+msgstr ""
+
+#, python-format
+msgid "Remove the link “%(role)s: %(title)s”"
+msgstr ""
+
+#, python-format
+msgid "%(title)s (draft)"
+msgstr ""
+
+msgid "Links to other entries"
+msgstr ""
+
+#, python-format
+msgid "Remove “%(platform)s: %(url)s”"
+msgstr ""
+
+msgid "Platform"
+msgstr ""
+
+msgid "Address on the platform"
+msgstr ""
+
+msgid "The same entry elsewhere"
 msgstr ""
 
 msgid "A file already has this name. Use another name."
@@ -383,9 +511,6 @@ msgstr ""
 msgid "summary"
 msgstr ""
 
-msgid "One sentence for cards and link previews."
-msgstr ""
-
 msgid "date"
 msgstr ""
 
@@ -402,9 +527,6 @@ msgid "online"
 msgstr ""
 
 msgid "external page"
-msgstr ""
-
-msgid "Canonical page elsewhere, e.g. itch.io or GitHub."
 msgstr ""
 
 msgid "status"
@@ -596,9 +718,6 @@ msgstr ""
 msgid "Media"
 msgstr ""
 
-msgid "Tags"
-msgstr ""
-
 msgid "External items"
 msgstr ""
 
@@ -627,6 +746,9 @@ msgid "Content panel"
 msgstr ""
 
 msgid "Theme preview"
+msgstr ""
+
+msgid "Slug"
 msgstr ""
 
 msgid "set one under Advanced"
@@ -836,22 +958,10 @@ msgstr ""
 msgid "Leave this empty"
 msgstr ""
 
-msgid "Date"
-msgstr ""
-
-msgid "Starts"
-msgstr ""
-
-msgid "Ends"
-msgstr ""
-
 msgid "Where"
 msgstr ""
 
 msgid "Status"
-msgstr ""
-
-msgid "License"
 msgstr ""
 
 msgid "Open on"
@@ -1194,13 +1304,7 @@ msgstr ""
 msgid "Find"
 msgstr ""
 
-msgid "Title"
-msgstr ""
-
 msgid "Type"
-msgstr ""
-
-msgid "Part of"
 msgstr ""
 
 msgid "Changed"
@@ -1210,6 +1314,38 @@ msgid "No entry matches."
 msgstr ""
 
 msgid "Show every entry"
+msgstr ""
+
+msgid "New entry"
+msgstr ""
+
+#, python-format
+msgid "New: %(label)s"
+msgstr ""
+
+msgid "Fill in what is shown. Everything else is optional and sits under Advanced."
+msgstr ""
+
+#, python-format
+msgid "Back to %(label)s"
+msgstr ""
+
+msgid "The entry is saved."
+msgstr ""
+
+msgid "See it on the site"
+msgstr ""
+
+msgid "It is a draft: visitors do not see it yet."
+msgstr ""
+
+msgid "Delete this entry"
+msgstr ""
+
+msgid "This removes the entry, its parts and every link to it. The files stay in Media. It cannot be undone."
+msgstr ""
+
+msgid "Delete the entry for good"
 msgstr ""
 
 msgid "Entries that use the field:"

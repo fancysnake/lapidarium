@@ -1,8 +1,64 @@
 """What the content panel shows of the entries, drafts among them."""
 
+from typing import TYPE_CHECKING
+
 from pydantic import BaseModel, ConfigDict
 
-from lapidarium.pacts.content import EntryDTO, EntryRefDTO, EntryStatus, EntryTypeDTO
+from lapidarium.pacts.content import (
+    EntryContentData,
+    EntryDTO,
+    EntryRefDTO,
+    EntryStatus,
+    EntryTypeDTO,
+    MediaAssetDTO,
+    MetadataInput,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+# Prefix of the error key of a metadata field: `metadata.<field key>`.
+METADATA_ERRORS = "metadata."
+
+
+class EntryEditData(EntryContentData):
+    """An entry as the panel's form sends it.
+
+    A blank `slug` keeps the slug the entry has, or makes one from the title
+    for a new entry. `metadata` holds raw values, one per field of the type.
+    """
+
+    metadata: dict[str, MetadataInput]
+
+
+class EntryValidationError(Exception):
+    """An entry that breaks the content rules.
+
+    Messages are grouped by the key of `EntryEditData` they are about;
+    a metadata field has the key `metadata.<field key>`.
+    """
+
+    def __init__(self, errors: Mapping[str, Sequence[str]]) -> None:
+        super().__init__(
+            "; ".join(f"{key}: {msg}" for key, msgs in errors.items() for msg in msgs)
+        )
+        self.errors = {key: list(msgs) for key, msgs in errors.items()}
+
+
+class EntryFormDTO(BaseModel):
+    """What the form of one entry offers.
+
+    `entry` is `None` for a new entry. `roles` labels each role a link of the
+    type can take, and `targets` lists the entries each role can link to.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    entry_type: EntryTypeDTO
+    entry: EntryDTO | None
+    assets: tuple[MediaAssetDTO, ...]
+    roles: dict[str, str]
+    targets: dict[str, tuple[EntryRefDTO, ...]]
 
 
 class EntryRowDTO(BaseModel):

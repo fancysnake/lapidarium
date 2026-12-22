@@ -69,11 +69,11 @@ migration.
 own look, which no theme changes, and five pages:
 
 - **Desk** has a button for each type, the drafts, the entries changed last
-  and the coming events. A button opens the admin's form for a new entry of
+  and the coming events. A button opens the panel's form for a new entry of
   that type.
 - **All entries** lists every entry, drafts among them. Filter the list by
-  type and by status, or find an entry by its title. A title opens the entry
-  in the admin.
+  type and by status, or find an entry by its title. A title opens the entry's
+  form.
 - **Structure** shows the types by what they are for: pieces of work, events,
   projects, activities and sections. Each type lists its address, the types
   its entries are part of, the types it holds, and its entry count, which
@@ -109,10 +109,26 @@ own look, which no theme changes, and five pages:
 
 A superuser also gets an **Admin** link in the panel's header.
 
-The panel's entry buttons and titles open the admin, which checks the
-account's permissions. A button for a new entry needs the permission to add
-entries. An entry's title needs the permission to view or change entries.
-Without that permission, the admin shows a "forbidden" page.
+**The entry form** adds and changes an entry in the panel. It shows only what
+the entry must have: the title, the summary, and whatever its type requires,
+such as the start of an event, a required field or a required part.
+Everything else sits under **Advanced**, which opens by itself when one of its
+inputs has an error. **Published on the site** puts the entry on the site;
+without it the entry is a draft.
+
+- A new entry gets its address from its title. Under Advanced you can type
+  another one, or change it later; the old address then stops working.
+- A part shows only the inputs of its kind: a text has its text, an image its
+  file and caption. Each save adds at most one part of each kind. **Position**
+  orders the parts, and **Remove this part** drops one. Upload a file on the
+  Media page first; the form then offers it for covers and parts.
+- Each save adds at most one link of each role to another entry, and one
+  address of the same entry elsewhere.
+- **Delete this entry**, under the form, removes the entry, its parts and
+  every link to it. The files stay in Media.
+
+The form applies every rule of the type: required fields and parts, the parts
+it allows, and the rules for links between entries.
 
 To create a type, pick a purpose in the panel, such as a job, a craft or a
 section. The form opens on the purpose's suggested names, address and fields.

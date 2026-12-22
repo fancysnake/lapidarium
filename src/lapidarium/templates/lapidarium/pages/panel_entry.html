@@ -1,0 +1,68 @@
+{% extends "lapidarium/panel_base.html" %}
+{% load i18n lapidarium %}
+{% block title %}{% if entry %}{{ entry.title }}{% else %}{% translate "New entry" %}{% endif %} · {{ site_name }}{% endblock title %}
+{% block main %}
+  <main class="panel-main" data-type="{{ entry_type.key }}">
+    <div>
+      <h1 class="panel-title">
+        {% if entry %}
+          {{ entry.title }}
+        {% else %}
+          {% blocktranslate with label=entry_type.label trimmed %}
+            New: {{ label }}
+          {% endblocktranslate %}
+        {% endif %}
+      </h1>
+      <p class="panel-lead">
+        {% translate "Fill in what is shown. Everything else is optional and sits under Advanced." %}
+        <a href="{% url 'panel_entries' %}?type={{ entry_type.key|urlencode }}">{% blocktranslate with label=entry_type.label_plural trimmed %}
+          Back to {{ label }}
+        {% endblocktranslate %}</a>
+      </p>
+    </div>
+    {% if saved %}
+      <p class="notice" role="status">
+        {% translate "The entry is saved." %}
+        {% if entry.status == "published" %}
+          <a href="{% entry_url entry %}">{% translate "See it on the site" %}</a>
+        {% else %}
+          {% translate "It is a draft: visitors do not see it yet." %}
+        {% endif %}
+      </p>
+    {% endif %}
+    <form class="form panel-form" method="post">
+      {% csrf_token %}
+      {% include "lapidarium/components/form-errors.html" with errors=form.non_field_errors %}
+      {% for legend, fields in form.exposed %}
+        {% include "lapidarium/components/form-block.html" %}
+      {% endfor %}
+      <details {% if advanced_open %}open{% endif %}>
+        <summary>{% translate "Advanced" %}</summary>
+        <div class="form">
+          {% for legend, fields in form.advanced %}
+            {% include "lapidarium/components/form-block.html" %}
+          {% endfor %}
+        </div>
+      </details>
+      <div class="panel-form__actions">
+        <button class="btn btn--primary" type="submit">{% translate "Save" %}</button>
+      </div>
+    </form>
+    {% if entry %}
+      <form class="form panel-form"
+            method="post"
+            action="{% url 'panel_entry_delete' type_key=entry_type.key slug=entry.slug %}">
+        {% csrf_token %}
+        <details>
+          <summary>{% translate "Delete this entry" %}</summary>
+          <div class="form">
+            <p>{% translate "This removes the entry, its parts and every link to it. The files stay in Media. It cannot be undone." %}</p>
+            <div class="panel-form__actions">
+              <button class="btn" type="submit">{% translate "Delete the entry for good" %}</button>
+            </div>
+          </div>
+        </details>
+      </form>
+    {% endif %}
+  </main>
+{% endblock main %}

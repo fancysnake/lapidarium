@@ -27,7 +27,12 @@
           {% endif %}
         </p>
       </div>
-      <a class="btn btn--primary" href="{% url 'panel' %}">{% translate "Add an entry" %}</a>
+      {% if entries.entry_type %}
+        <a class="btn btn--primary"
+           href="{% url 'panel_entry_new' key=entries.entry_type.key %}">{% translate "Add an entry" %}</a>
+      {% else %}
+        <a class="btn btn--primary" href="{% url 'panel' %}">{% translate "Add an entry" %}</a>
+      {% endif %}
     </div>
     <nav class="type-filter" aria-label="{% translate "Show one type" %}">
       <a class="type-filter__all"
@@ -74,7 +79,7 @@
               <tr data-type="{{ row.entry_type.key }}">
                 <td>
                   <a class="panel-list__title"
-                     href="{% url 'admin:lapidarium_db_entry_open' type_key=row.entry_type.key slug=row.entry.slug %}">{{ row.entry.title }}</a>
+                     href="{% url 'panel_entry' type_key=row.entry_type.key slug=row.entry.slug %}">{{ row.entry.title }}</a>
                 </td>
                 <td>{% include "lapidarium/components/type-label.html" with entry_type=row.entry_type %}</td>
                 <td class="panel-muted">

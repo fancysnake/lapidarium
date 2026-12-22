@@ -55,12 +55,9 @@ def test_the_desk_offers_every_type_and_lists_drafts_and_what_is_coming(site):
     assert [card.entry_type.key for card in response.context["upcoming"]] == [
         "event"
     ] * len(response.context["upcoming"])
-    assert 'href="/admin/lapidarium_db/entry/add/?type=song">Piosenka</a>' in (
-        response.text
-    )
+    assert 'href="/panel/types/song/add/">Piosenka</a>' in response.text
     assert (
-        'href="/admin/lapidarium_db/entry/open/session/bal-w-zamku/">'
-        "Bal w zamku Ravenloft</a>"
+        'href="/panel/entries/session/bal-w-zamku/">Bal w zamku Ravenloft</a>'
     ) in response.text
     assert 'aria-current="page">Desk</a>' in response.text
     assert "helper" in response.text
@@ -106,8 +103,7 @@ def test_the_entries_list_every_entry_with_its_container(site):
     row = next(row for row in entries.rows if row.entry.slug == "bal-w-zamku")
     assert [container.type_key for container in row.containers] == ["project"]
     assert (
-        'href="/admin/lapidarium_db/entry/open/session/bal-w-zamku/">'
-        "Bal w zamku Ravenloft</a>"
+        'href="/panel/entries/session/bal-w-zamku/">Bal w zamku Ravenloft</a>'
     ) in response.text
     assert "1 draft is not on the site yet." in response.text
     assert 'aria-current="page">All entries</a>' in response.text
@@ -451,8 +447,7 @@ def test_create_saves_the_type_and_returns_to_the_panel(browser):
     assert panel.context["created"] == "volunteering"
     assert "The type is created." in panel.text
     assert (
-        '<a href="/admin/lapidarium_db/entry/add/?type=volunteering">'
-        "Add its first entry</a>"
+        '<a href="/panel/types/volunteering/add/">Add its first entry</a>'
     ) in panel.text
     assert [
         [use.entry_type.key for use in mechanic.types]
@@ -962,9 +957,7 @@ def test_the_entries_of_a_field_link_to_the_admin(site):
         "system",
         [("bal-w-zamku", "draft"), ("ucieczka-przed-kosmicznym-losiem", "published")],
     )
-    assert 'href="/admin/lapidarium_db/entry/open/session/bal-w-zamku/"' in (
-        response.text
-    )
+    assert 'href="/panel/entries/session/bal-w-zamku/"' in response.text
     assert "(draft)" in response.text
     assert 'href="/panel/types/session/"' in response.text
 

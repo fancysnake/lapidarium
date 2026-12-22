@@ -39,7 +39,12 @@ if TYPE_CHECKING:
         UploadData,
     )
     from lapidarium.pacts.db import DatabaseProbeProtocol
-    from lapidarium.pacts.editing import DeskDTO, EntryListDTO
+    from lapidarium.pacts.editing import (
+        DeskDTO,
+        EntryEditData,
+        EntryFormDTO,
+        EntryListDTO,
+    )
     from lapidarium.pacts.maintenance import MaintenanceNoticeDTO
     from lapidarium.pacts.media import MediaFileDTO, MediaFolderDTO, MediaListDTO
     from lapidarium.pacts.messages import Message
@@ -160,11 +165,32 @@ class EditingServiceProtocol(Protocol):
         """
 
 
+class EntryEditorServiceProtocol(Protocol):
+    def form(self, type_key: str, slug: str = "") -> EntryFormDTO:
+        """Return what the form of an entry offers; a blank `slug` is a new entry.
+
+        Raises `NotFoundError` for an unknown type or entry.
+        """
+
+    def save(self, type_key: str, slug: str, *, data: EntryEditData) -> str:
+        """Create the entry, or change the one at `slug`, and return its slug.
+
+        A blank `slug` creates. Raises `NotFoundError` for an unknown type or
+        entry, `EntryValidationError` when `data` breaks the content rules.
+        """
+
+    def delete(self, type_key: str, slug: str) -> None:
+        """Delete the entry and every link to it; `NotFoundError` without one."""
+
+
 class ContentServicesProtocol(Protocol):
-    """Moving content in and out, seeding a fresh site, listing entries to edit."""
+    """Moving content in and out, seeding a fresh site, listing and editing entries."""
 
     @property
     def editing(self) -> EditingServiceProtocol: ...
+
+    @property
+    def editor(self) -> EntryEditorServiceProtocol: ...
 
     @property
     def media(self) -> MediaServiceProtocol: ...

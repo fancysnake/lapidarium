@@ -1,0 +1,15 @@
+{% if legend %}
+  <fieldset class="form">
+    <legend class="label">{{ legend }}</legend>
+{% endif %}
+{% for field in fields %}
+  {% if field.widget_type == "checkbox" %}
+    <div class="form__field">
+      <label>{{ field }} {{ field.label }}</label>
+      {% include "lapidarium/components/form-errors.html" with errors=field.errors %}
+    </div>
+  {% else %}
+    {% include "lapidarium/components/form-field.html" %}
+  {% endif %}
+{% endfor %}
+{% if legend %}</fieldset>{% endif %}
