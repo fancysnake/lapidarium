@@ -180,8 +180,13 @@ def test_a_tag_longer_than_a_tag_name_may_be_is_refused(staff):
     assert Entry.objects.count() == count
 
 
-@pytest.mark.parametrize("field", ("external_url", "syn_url"))
-def test_a_page_address_longer_than_the_database_keeps_is_refused(staff, field):
+@pytest.mark.parametrize(
+    ("field", "companion"),
+    (("external_url", {}), ("syn_url", {"syn_platform": "YouTube"})),
+)
+def test_a_page_address_longer_than_the_database_keeps_is_refused(
+    *, staff, field, companion
+):
     count = Entry.objects.count()
 
     response = staff.post(
@@ -191,6 +196,7 @@ def test_a_page_address_longer_than_the_database_keeps_is_refused(staff, field):
             "summary": "Raz.",
             "new_text_text": "Zdanie.",
             field: "https://example.com/" + "a" * 190,
+            **companion,
         },
     )
 
