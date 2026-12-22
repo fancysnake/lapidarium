@@ -40,8 +40,8 @@ def contrast_ratio(first: str, second: str) -> float:
 
 def mix(colour: str, background: str, *, share: float) -> str:
     """`share` of `colour` laid over `background`, as `#rrggbb`."""
-    channels = zip(_rgb(colour), _rgb(background), strict=True)
-    mixed = (round(c * share + b * (1 - share)) for c, b in channels)
+    top, bottom = _rgb(colour), _rgb(background)
+    mixed = (round(top[i] * share + bottom[i] * (1 - share)) for i in range(3))
     return "#" + "".join(f"{c:02x}" for c in mixed)
 
 

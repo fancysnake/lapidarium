@@ -60,7 +60,11 @@ run = [{ task = "pr-fix" }, { task = "lint:tingle" }]
 # but a timeout fails: survived, no tests, not checked, suspicious, segfault.
 ["test:mutation"]
 description = "Run mutation tests; fails on any mutant that is not killed or timed out"
-run = ["rm -rf mutants", "mutmut run", "! mutmut results | grep -Ev ': timeout$'"]
+run = [
+    "rm -rf mutants",
+    "mutmut run",
+    "report=$(mutmut results) && ! printf '%s' \"$report\" | grep -Ev ': timeout$'",
+]
 env = { _.file = 'env/test.env' }
 
 ["i18n:make"]

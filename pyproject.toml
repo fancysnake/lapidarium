@@ -306,14 +306,6 @@ pytest_add_cli_args_test_selection = ["tests/unit"]
 # NOTE: mutmut runs the suite from a copy of the tree, so everything the unit
 # suite imports or loads has to be copied beside the mutants.
 also_copy = ["src/lapidarium"]
-# NOTE: `typing.cast` ignores its quoted type at runtime, so a mutant of it never
-# changes behaviour. `zip(strict=True)` only raises when the lengths differ, and
-# the one call zips two colours of three channels each. Each pattern names its
-# one call site, so a new line with the same call is still mutated.
-do_not_mutate_patterns = [
-    'cast\("EntryData", unused_builtins',
-    'zip\(_rgb\(colour\), _rgb\(background\), strict=True\)',
-]
 
 # IMPORT LINTER
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 from enum import StrEnum
-from typing import TYPE_CHECKING, Protocol, TypedDict
+from typing import TYPE_CHECKING, Protocol, TypedDict, cast
 
 from pydantic import BaseModel, ConfigDict
 
@@ -330,6 +330,11 @@ class EntryData(BuiltinValues):
     syndication: list[SyndicationData]
     created_at: dt.datetime | None
     updated_at: dt.datetime | None
+
+
+def clear_unused_builtins(data: EntryData, role: TypeRole) -> None:
+    """Reset the role-dependent built-ins the role does not use to empty."""
+    data.update(cast("EntryData", unused_builtins(role)))
 
 
 class AssetData(TypedDict):
