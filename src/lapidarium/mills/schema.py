@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import re
 import unicodedata
 from typing import TYPE_CHECKING, override
@@ -56,6 +57,11 @@ def _lift(colour: str, *, background: str, surface: str) -> str:
         if lowest_contrast(candidate, (background, tint, surface)) >= CONTRAST_FLOOR:
             return candidate
     return WHITE
+
+
+# Pages ask per request; the colours and the background change per process.
+# Decorating `_lift` would hide it from mutation testing.
+lighten = functools.cache(_lift)
 
 
 def url_host(url: str) -> str | None:
@@ -189,9 +195,6 @@ class SchemaService(SchemaServiceProtocol):
     They get a dark-scheme variant when `dark_colours` are given. A type's route
     cannot start a fixed page, nor the admin, upload or static URL prefix the
     deployment serves.
-
-    Pages ask for the dark variants per request, and the dark scheme changes
-    per process: `lightened` keeps the variants already derived, by colour.
     """
 
     def __init__(
@@ -202,11 +205,9 @@ class SchemaService(SchemaServiceProtocol):
         admin_url: str,
         media_url: str,
         static_url: str,
-        lightened: dict[str, str],
     ) -> None:
         self._colours = colours
         self._dark_colours = dark_colours
-        self._lightened = lightened
         served = {
             admin_url: Message(gettext_noop("the admin")),
             media_url: Message(gettext_noop("uploads")),
@@ -381,8 +382,4 @@ class SchemaService(SchemaServiceProtocol):
     def derive_dark_colour(self, colour: str) -> str | None:
         if (dark := self._dark_colours) is None:
             return None
-        if colour not in self._lightened:
-            self._lightened[colour] = _lift(
-                colour, background=dark.background, surface=dark.surface
-            )
-        return self._lightened[colour]
+        return lighten(colour, background=dark.background, surface=dark.surface)

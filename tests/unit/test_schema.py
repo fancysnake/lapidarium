@@ -2,7 +2,7 @@ import datetime as dt
 
 import pytest
 
-from lapidarium.mills.schema import url_host
+from lapidarium.mills.schema import lighten, url_host
 from lapidarium.pacts.content import (
     FIELD_DEFAULTS,
     EntryTypeDTO,
@@ -385,7 +385,7 @@ def test_without_a_dark_scheme_there_is_no_dark_colour(schema):
     ("colour", "dark"),
     (("#6b3fa0", "#9779bc"), ("#c9a0ff", "#c9a0ff"), ("#000000", "#878787")),
 )
-def test_derive_dark_colour_lightens_until_it_reads(colour, dark):
+def test_derive_dark_colourlightens_until_it_reads(colour, dark):
     schema = schema_service(
         dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"), **URLS
     )
@@ -393,7 +393,7 @@ def test_derive_dark_colour_lightens_until_it_reads(colour, dark):
     assert schema.derive_dark_colour(colour) == dark
 
 
-def test_derive_dark_colour_lightens_until_it_reads_on_the_surface_too():
+def test_derive_dark_colourlightens_until_it_reads_on_the_surface_too():
     schema = schema_service(
         dark_colours=SchemeColoursDTO(background="#121212", surface="#3a3a3a"), **URLS
     )
@@ -422,16 +422,25 @@ def test_a_dark_colour_exactly_at_the_contrast_floor_is_kept(monkeypatch):
 
 
 def test_a_dark_colour_is_derived_once_per_colour():
-    lightened = {"#6b3fa0": "#123456"}
     schema = schema_service(
-        dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"),
-        lightened=lightened,
-        **URLS,
+        dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"), **URLS
     )
 
-    assert schema.derive_dark_colour("#6b3fa0") == "#123456"
     assert schema.derive_dark_colour("#000000") == "#878787"
-    assert lightened == {"#6b3fa0": "#123456", "#000000": "#878787"}
+    assert schema.derive_dark_colour("#000000") == "#878787"
+    assert lighten.cache_info().hits == 1
+
+
+def test_a_dark_colour_is_derived_again_for_another_dark_scheme():
+    dark = schema_service(
+        dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"), **URLS
+    )
+    darker = schema_service(
+        dark_colours=SchemeColoursDTO(background="#000000", surface="#000000"), **URLS
+    )
+
+    assert dark.derive_dark_colour("#000000") == "#878787"
+    assert darker.derive_dark_colour("#000000") != "#878787"
 
 
 def test_a_type_colour_exactly_at_the_contrast_floor_passes(schema, monkeypatch):

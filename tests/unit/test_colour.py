@@ -12,7 +12,7 @@ def test_contrast_ratio_spans_one_to_twenty_one():
 
 
 def test_contrast_ratio_of_the_darkest_shades_uses_the_linear_part():
-    assert contrast_ratio("#0a0a0a", BLACK) == pytest.approx(1.0607, abs=1e-4)
+    assert contrast_ratio("#0a0a0a", BLACK) == pytest.approx(1.0607054, abs=1e-6)
 
 
 def test_mix_lays_a_share_of_one_colour_over_another():

@@ -257,7 +257,7 @@ def _filters(
                 key=key,
                 label=labels.get(key, ""),
                 options=tuple(options),
-                selected=chosen[key] if chosen.get(key) in options else "",
+                selected=selected if (selected := chosen.get(key)) in options else "",
             )
         )
     return tuple(offered)

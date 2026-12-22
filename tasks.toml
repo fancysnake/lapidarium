@@ -56,14 +56,11 @@ run = [{ task = "pr-fix" }, { task = "lint:tingle" }]
 # "no tests" verdict that writes into the .meta files is never reset by a later
 # run. Starting from an empty mutants/ makes every run a full one;
 # "no tests" is gated like a survivor so a stale verdict cannot pass either.
+# `mutmut results` lists only the mutants that were not killed, so any line
+# but a timeout fails: survived, no tests, not checked, suspicious, segfault.
 ["test:mutation"]
-description = "Run mutation tests; fails on any surviving or untested mutant"
-run = [
-    "rm -rf mutants",
-    "mutmut run",
-    "mutmut results",
-    "! mutmut results | grep -E ': (survived|no tests)$'",
-]
+description = "Run mutation tests; fails on any mutant that is not killed or timed out"
+run = ["rm -rf mutants", "mutmut run", "! mutmut results | grep -Ev ': timeout$'"]
 env = { _.file = 'env/test.env' }
 
 ["i18n:make"]

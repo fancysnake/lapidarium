@@ -76,11 +76,13 @@ def newsletter_backend() -> NewsletterBackend:
 
 def build_newsletter() -> NewsletterProtocol:
     """Return the provider `NEWSLETTER_BACKEND` names."""
-    if newsletter_backend() == NewsletterBackend.LOG:
-        return LogNewsletter()
-    return MailchimpNewsletter(
-        api_key=settings.MAILCHIMP_API_KEY, list_id=settings.MAILCHIMP_LIST_ID
-    )
+    match newsletter_backend():
+        case NewsletterBackend.MAILCHIMP:
+            return MailchimpNewsletter(
+                api_key=settings.MAILCHIMP_API_KEY, list_id=settings.MAILCHIMP_LIST_ID
+            )
+        case NewsletterBackend.LOG:
+            return LogNewsletter()
 
 
 class Process:
@@ -101,11 +103,6 @@ class Process:
     def newsletter(self) -> NewsletterProtocol:
         """One provider, so its HTTP client is kept across requests."""
         return build_newsletter()
-
-    @cached_property
-    def lightened(self) -> dict[str, str]:
-        """Dark variants of the type colours, derived once for this theme."""
-        return {}
 
 
 PROCESS = Process()
@@ -244,7 +241,6 @@ class Services(ServicesProtocol):
             admin_url=settings.ADMIN_URL,
             media_url=settings.MEDIA_URL,
             static_url=settings.STATIC_URL,
-            lightened=PROCESS.lightened,
         )
 
     @cached_property
