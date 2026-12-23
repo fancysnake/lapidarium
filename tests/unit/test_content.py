@@ -31,7 +31,9 @@ from lapidarium.pacts.site import BUTTON_SIZE, FriendDTO, LinkDTO
 from lapidarium.specs import PURPOSES
 from tests.factories import (
     entry_data,
+    entry_dto,
     field_data,
+    part_data,
     png,
     profile_data,
     profile_dto,
@@ -775,3 +777,47 @@ def test_demo_names_come_from_the_wrapped_import():
 
     assert service.demo_names() == content_import.demo_names.return_value
     transaction.on_commit.assert_not_called()
+
+
+def test_export_leaves_a_missing_cover_photo_and_button_blank(repos):
+    repos.profile.get.return_value = profile_dto()
+    repos.entries.list_published.return_value = [entry_dto()]
+
+    _export_service(repos).export(ROOT)
+
+    bundle = repos.store.write.call_args.args[1]
+    cover = bundle["entries"][0]["cover"]
+    assert (cover, bundle["profile"]["photo"], bundle["profile"]["button"]) == (
+        "",
+        "",
+        "",
+    )
+
+
+def test_import_checks_the_entries_after_one_of_an_unknown_type(repos):
+    repos.store.read.return_value = _bundle(
+        entries=[
+            entry_data(entry_type="song"),
+            entry_data("other", cover="assets/gone.png"),
+        ]
+    )
+
+    with pytest.raises(BundleValidationError) as caught:
+        _import_service(repos).import_from(ROOT)
+
+    assert caught.value.errors == {
+        "content/song/moose.md": ["Unknown type 'song'."],
+        "content/session/other.md": [
+            "Cover 'assets/gone.png' is not among the assets."
+        ],
+    }
+
+
+def test_import_accepts_a_part_without_an_asset(repos):
+    entry = entry_data(parts=[part_data(text="AAR")])
+    repos.store.read.return_value = _bundle(entries=[entry])
+
+    _import_service(repos).import_from(ROOT)
+
+    [saved] = [c.args[0] for c in repos.entries.save.call_args_list]
+    assert saved["parts"] == entry["parts"]

@@ -95,3 +95,10 @@ def test_entries_refuse_an_unknown_type_and_a_page_out_of_range(type_key, page):
 
     with pytest.raises(NotFoundError):
         service.entries(type_key=type_key, status=None, query="", page=page)
+
+
+def test_entries_name_the_unknown_type():
+    with pytest.raises(NotFoundError, match="ghost"):
+        _service([entry_dto("a")]).entries(
+            type_key="ghost", status=None, query="", page=1
+        )

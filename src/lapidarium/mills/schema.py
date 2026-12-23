@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import re
 import unicodedata
 from typing import TYPE_CHECKING, override
@@ -50,8 +51,6 @@ if TYPE_CHECKING:
 
 _BLANK = frozenset({None, ""})
 _LIGHTEN_STEPS = 100
-# Pages ask per request; the colours and the background change per process.
-_LIGHTENED: dict[tuple[str, str, str], str] = {}
 
 
 def _lift(colour: str, *, background: str, surface: str) -> str:
@@ -60,7 +59,7 @@ def _lift(colour: str, *, background: str, surface: str) -> str:
     That is `background`, the tint mixed over it, and `surface`. White itself
     when nothing reads; the theme check reports that scheme.
     """
-    for step in range(_LIGHTEN_STEPS + 1):
+    for step in range(_LIGHTEN_STEPS):
         candidate = mix(WHITE, colour, share=step / _LIGHTEN_STEPS)
         tint = tint_over(candidate, background)
         if lowest_contrast(candidate, (background, tint, surface)) >= CONTRAST_FLOOR:
@@ -68,10 +67,9 @@ def _lift(colour: str, *, background: str, surface: str) -> str:
     return WHITE
 
 
-def _lighten(colour: str, *, background: str, surface: str) -> str:
-    if (key := (colour, background, surface)) not in _LIGHTENED:
-        _LIGHTENED[key] = _lift(colour, background=background, surface=surface)
-    return _LIGHTENED[key]
+# Pages ask per request; the colours and the background change per process.
+# Decorating `_lift` would hide it from mutation testing.
+lighten = functools.cache(_lift)
 
 
 def url_host(url: str) -> str | None:
@@ -112,14 +110,11 @@ def slug_errors(name: Message, value: str) -> list[Message]:
 
 def label_key(label: str) -> str:
     """Return `label` as a slug; blank when it has no Latin letter or digit."""
-    # NFKD splits "ą" into "a" plus a mark the ASCII encode drops; "ł" has no
+    # NFKD splits "ą" into "a" plus a mark, dropped as not ASCII; "ł" has no
     # decomposition.
-    latin = (
-        unicodedata.normalize("NFKD", label.lower().replace("ł", "l"))
-        .encode("ascii", "ignore")
-        .decode()
-    )
-    return re.sub(r"[^a-z0-9]+", "_", latin).strip("_")
+    split = unicodedata.normalize("NFKD", label.lower().replace("ł", "l"))
+    latin = "".join(char for char in split if char.isascii())
+    return "_".join(re.sub(r"[^a-z0-9]+", " ", latin).split())
 
 
 def no_key_error(label: str, *, remedy: Message) -> Message:
@@ -400,4 +395,4 @@ class SchemaService(SchemaServiceProtocol):
     def derive_dark_colour(self, colour: str) -> str | None:
         if (dark := self._dark_colours) is None:
             return None
-        return _lighten(colour, background=dark.background, surface=dark.surface)
+        return lighten(colour, background=dark.background, surface=dark.surface)

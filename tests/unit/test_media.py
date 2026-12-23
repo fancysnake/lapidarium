@@ -61,7 +61,7 @@ def test_files_come_a_page_at_a_time():
 
 
 def test_files_have_no_page_past_the_last():
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match="media page 2"):
         _service()[0].folder("", page=2)
 
 
@@ -92,7 +92,7 @@ def test_the_top_level_holds_the_files_and_folders_outside_every_folder():
 
 
 def test_there_is_no_folder_at_a_path_that_was_never_made():
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match="musi"):
         _service(folders=_folders("music"))[0].folder("musi", page=1)
 
 

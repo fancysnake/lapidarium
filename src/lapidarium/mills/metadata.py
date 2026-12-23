@@ -37,8 +37,7 @@ def _url_error(url: str, url_kind: UrlKind) -> str | None:
             return "Enter an itch.io address."
         case UrlKind.GITHUB if host not in GITHUB_HOSTS:
             return "Enter a GitHub address."
-        case _:
-            return None
+    return None
 
 
 type _Given = str | float | dt.date

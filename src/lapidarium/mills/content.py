@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 from collections import Counter
 from functools import partial
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, override
 
 from PIL import Image
 
@@ -28,7 +28,7 @@ from lapidarium.pacts.content import (
     ShowcaseData,
     ShowcaseDTO,
     TypeRole,
-    unused_builtins,
+    clear_unused_builtins,
 )
 from lapidarium.pacts.messages import Message
 from lapidarium.pacts.services import (
@@ -110,7 +110,7 @@ def entry_to_data(entry: EntryDTO, role: TypeRole) -> EntryData:
         "created_at": entry.created_at,
         "updated_at": entry.updated_at,
     }
-    data.update(cast("EntryData", unused_builtins(role)))
+    clear_unused_builtins(data, role)
     return data
 
 
