@@ -106,7 +106,18 @@ def fit_value(
     try:
         return MetadataFitDTO(value=_CLEANERS[field.kind](value, field))
     except (TypeError, ValueError) as exc:
-        return MetadataFitDTO(misfit=str(exc))
+        return MetadataFitDTO(misfit=str(exc), stored=value)
+
+
+def fit_metadata(
+    entry_type: EntryTypeDTO, stored: Mapping[str, MetadataValue]
+) -> dict[str, MetadataFitDTO]:
+    """Return how each stored value fits its field now; empty ones are left out."""
+    fits: dict[str, MetadataFitDTO] = {}
+    for field in entry_type.fields:
+        if (fit := fit_value(field, stored.get(field.key))) is not None:
+            fits[field.key] = fit
+    return fits
 
 
 def fitted_metadata(
@@ -122,16 +133,22 @@ def fitted_metadata(
 
 
 def validate_metadata(
-    entry_type: EntryTypeDTO, values: Mapping[str, MetadataInput]
+    entry_type: EntryTypeDTO,
+    values: Mapping[str, MetadataInput],
+    *,
+    complete: bool = True,
 ) -> Metadata:
-    """Return cleaned metadata, or raise `MetadataValidationError`."""
+    """Return cleaned metadata, or raise `MetadataValidationError`.
+
+    With `complete` off, as for a draft, a required field may be blank.
+    """
     fields = {f.key: f for f in entry_type.fields if f.kind in _CLEANERS}
     errors = {key: "Not a field of this type." for key in values if key not in fields}
     cleaned: Metadata = {}
     for key, field in fields.items():
         value = values.get(key)
         if value is None or not str(value):
-            if field.required and field.kind.can_be_missing:
+            if complete and field.required and field.kind.can_be_missing:
                 errors[key] = "This field is required."
             continue
         try:
@@ -154,8 +171,4 @@ class MetadataService(MetadataServiceProtocol):
     def fit_metadata(
         self, entry_type: EntryTypeDTO, stored: Mapping[str, MetadataValue]
     ) -> dict[str, MetadataFitDTO]:
-        fits: dict[str, MetadataFitDTO] = {}
-        for field in entry_type.fields:
-            if (fit := fit_value(field, stored.get(field.key))) is not None:
-                fits[field.key] = fit
-        return fits
+        return fit_metadata(entry_type, stored)

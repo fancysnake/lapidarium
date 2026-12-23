@@ -80,6 +80,11 @@ class EntryStatus(StrEnum):
     DRAFT = "draft"
     PUBLISHED = "published"
 
+    @property
+    def complete(self) -> bool:
+        """Whether an entry of this status must hold all its type requires."""
+        return self is not EntryStatus.DRAFT
+
 
 class Outcome(StrEnum):
     ONGOING = "ongoing"
@@ -312,8 +317,9 @@ def unused_builtins(role: TypeRole) -> Mapping[str, str | bool | None]:
     return {key: empty for key, empty in BUILTIN_DEFAULTS.items() if key not in used}
 
 
-class EntryData(BuiltinValues):
-    type: str
+class EntryContentData(BuiltinValues):
+    """What an entry holds, whoever writes it; its metadata is left to the writer."""
+
     slug: str
     title: str
     summary: str
@@ -324,10 +330,14 @@ class EntryData(BuiltinValues):
     license: str
     cover: str
     tags: list[str]
-    metadata: Metadata
     parts: list[PartData]
     relations: list[RelationData]
     syndication: list[SyndicationData]
+
+
+class EntryData(EntryContentData):
+    type: str
+    metadata: Metadata
     created_at: dt.datetime | None
     updated_at: dt.datetime | None
 
@@ -421,6 +431,8 @@ class MetadataFitDTO(BaseModel):
 
     value: MetadataValue | None = None
     misfit: str = ""
+    # The stored value that did not fit; blank when it did.
+    stored: MetadataValue = ""
 
 
 class MediaAssetDTO(BaseModel):
@@ -581,6 +593,15 @@ class EntryRepositoryProtocol(Protocol):
         self, type_key: str, slug: str, *, relations: Sequence[RelationData]
     ) -> None:
         """Replace an entry's outgoing relations; `NotFoundError` on a missing end."""
+
+    def rename(self, type_key: str, slug: str, *, to: str) -> None:
+        """Give the entry the slug `to`; `NotFoundError` when there is no entry."""
+
+    def delete(self, type_key: str, slug: str) -> None:
+        """Delete the entry with its parts and every link to or from it.
+
+        Raises `NotFoundError` when there is no entry.
+        """
 
     def list_showcases(self) -> list[ShowcaseDTO]: ...
 

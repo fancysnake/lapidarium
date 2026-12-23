@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 20:21+0100\n"
+"POT-Creation-Date: 2026-12-23 11:20+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -14,6 +14,201 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Text"
+msgstr ""
+
+msgid "Video"
+msgstr ""
+
+msgid "Audio"
+msgstr ""
+
+msgid "Image"
+msgstr ""
+
+msgid "File"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Part of"
+msgstr ""
+
+msgid "Related to"
+msgstr ""
+
+msgid "Ongoing"
+msgstr ""
+
+msgid "Finished"
+msgstr ""
+
+msgid "Abandoned"
+msgstr ""
+
+msgid "The basics"
+msgstr ""
+
+msgid "When"
+msgstr ""
+
+msgid "Content"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "On lists and cards"
+msgstr ""
+
+msgid "Connections"
+msgstr ""
+
+msgid "Publishing"
+msgstr ""
+
+msgid "What it is called, and what it is in one sentence."
+msgstr ""
+
+msgid "The dates place the entry in the calendar or on the timeline."
+msgstr ""
+
+msgid "What a visitor reads, watches and hears, in this order."
+msgstr ""
+
+msgid "The facts of the type. Cards and list filters use them."
+msgstr ""
+
+msgid "What makes the entry easy to spot and to find."
+msgstr ""
+
+msgid "Where the entry belongs, and what it goes with."
+msgstr ""
+
+msgid "The address of the entry and the switches you rarely touch."
+msgstr ""
+
+msgid "Not set"
+msgstr ""
+
+msgid "Outcome"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Sorts the list of the type."
+msgstr ""
+
+msgid "Starts"
+msgstr ""
+
+msgid "Ends"
+msgstr ""
+
+msgid "Place"
+msgstr ""
+
+msgid "It happens online"
+msgstr ""
+
+#, python-format
+msgid "The stored value “%(stored)s” no longer fits: %(reason)s"
+msgstr ""
+
+#, python-format
+msgid "A tag may have at most %(limit)d characters."
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "Summary"
+msgstr ""
+
+msgid "One sentence for cards and link previews."
+msgstr ""
+
+msgid "Address"
+msgstr ""
+
+msgid "The last part of the entry's address. Made from the title when blank."
+msgstr ""
+
+msgid "Tags"
+msgstr ""
+
+msgid "Separate tags with commas."
+msgstr ""
+
+msgid "External page"
+msgstr ""
+
+msgid "Canonical page elsewhere, e.g. itch.io or GitHub."
+msgstr ""
+
+msgid "License"
+msgstr ""
+
+msgid "Featured: the home page may pick it"
+msgstr ""
+
+msgid "Keep it out of “What's new”"
+msgstr ""
+
+msgid "Cover"
+msgstr ""
+
+msgid "The picture on the card and on link previews."
+msgstr ""
+
+msgid "Markdown."
+msgstr ""
+
+msgid "Address (URL)"
+msgstr ""
+
+msgid "Upload new files on the Media page first."
+msgstr ""
+
+msgid "Caption"
+msgstr ""
+
+msgid "Position"
+msgstr ""
+
+msgid "Remove this part"
+msgstr ""
+
+#, python-format
+msgid "Add: %(kind)s"
+msgstr ""
+
+#, python-format
+msgid "Remove the link “%(role)s: %(title)s”"
+msgstr ""
+
+msgid "Linked now"
+msgstr ""
+
+#, python-format
+msgid "%(title)s (draft)"
+msgstr ""
+
+#, python-format
+msgid "Remove “%(platform)s: %(url)s”"
+msgstr ""
+
+msgid "Platform"
+msgstr ""
+
+msgid "Address on the platform"
+msgstr ""
+
+msgid "The same entry elsewhere"
+msgstr ""
 
 msgid "Your e-mail"
 msgstr ""
@@ -36,9 +231,6 @@ msgstr ""
 msgid "Bio"
 msgstr ""
 
-msgid "Markdown."
-msgstr ""
-
 msgid "E-mail for the contact form"
 msgstr ""
 
@@ -58,9 +250,6 @@ msgid "Name of one"
 msgstr ""
 
 msgid "Name of many"
-msgstr ""
-
-msgid "Address"
 msgstr ""
 
 msgid "The list lives at /address/ on the site."
@@ -87,9 +276,6 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
-msgid "Slug"
-msgstr ""
-
 msgid "Names the type in exports. Made from the name when blank."
 msgstr ""
 
@@ -108,9 +294,6 @@ msgstr ""
 
 #, python-format
 msgid "Remove “%(field)s”"
-msgstr ""
-
-msgid "File"
 msgstr ""
 
 msgid "Alt text"
@@ -221,9 +404,6 @@ msgid "Add entry"
 msgstr ""
 
 msgid "When and where"
-msgstr ""
-
-msgid "Details"
 msgstr ""
 
 msgid "Presentation"
@@ -383,9 +563,6 @@ msgstr ""
 msgid "summary"
 msgstr ""
 
-msgid "One sentence for cards and link previews."
-msgstr ""
-
 msgid "date"
 msgstr ""
 
@@ -402,9 +579,6 @@ msgid "online"
 msgstr ""
 
 msgid "external page"
-msgstr ""
-
-msgid "Canonical page elsewhere, e.g. itch.io or GitHub."
 msgstr ""
 
 msgid "status"
@@ -584,9 +758,6 @@ msgstr ""
 msgid "external items"
 msgstr ""
 
-msgid "Content"
-msgstr ""
-
 msgid "All entries"
 msgstr ""
 
@@ -594,9 +765,6 @@ msgid "Library"
 msgstr ""
 
 msgid "Media"
-msgstr ""
-
-msgid "Tags"
 msgstr ""
 
 msgid "External items"
@@ -627,6 +795,35 @@ msgid "Content panel"
 msgstr ""
 
 msgid "Theme preview"
+msgstr ""
+
+msgid "Slug"
+msgstr ""
+
+msgid "A published entry needs a summary."
+msgstr ""
+
+msgid "Give both the platform and the address, or neither."
+msgstr ""
+
+msgid "Published entries link here. Unlink them first, or keep this entry published."
+msgstr ""
+
+msgid "Another entry of this type uses this address."
+msgstr ""
+
+msgid "No address can be made from this title. Type an address."
+msgstr ""
+
+msgid "This file is not among the media."
+msgstr ""
+
+#, python-format
+msgid "The file %(path)r is not among the media."
+msgstr ""
+
+#, python-format
+msgid "There is no entry %(entry)s."
 msgstr ""
 
 msgid "set one under Advanced"
@@ -836,22 +1033,10 @@ msgstr ""
 msgid "Leave this empty"
 msgstr ""
 
-msgid "Date"
-msgstr ""
-
-msgid "Starts"
-msgstr ""
-
-msgid "Ends"
-msgstr ""
-
 msgid "Where"
 msgstr ""
 
 msgid "Status"
-msgstr ""
-
-msgid "License"
 msgstr ""
 
 msgid "Open on"
@@ -947,6 +1132,15 @@ msgid "Older"
 msgstr ""
 
 msgid "Take a look"
+msgstr ""
+
+msgid "recommended"
+msgstr ""
+
+msgid "given"
+msgstr ""
+
+msgid "missing"
 msgstr ""
 
 msgid "What you will get"
@@ -1194,13 +1388,7 @@ msgstr ""
 msgid "Find"
 msgstr ""
 
-msgid "Title"
-msgstr ""
-
 msgid "Type"
-msgstr ""
-
-msgid "Part of"
 msgstr ""
 
 msgid "Changed"
@@ -1210,6 +1398,77 @@ msgid "No entry matches."
 msgstr ""
 
 msgid "Show every entry"
+msgstr ""
+
+msgid "New entry"
+msgstr ""
+
+#, python-format
+msgid "New: %(label)s"
+msgstr ""
+
+msgid "Give what is marked required to publish. A draft saves with only a title."
+msgstr ""
+
+#, python-format
+msgid "Back to %(label)s"
+msgstr ""
+
+msgid "The entry is saved."
+msgstr ""
+
+msgid "See it on the site"
+msgstr ""
+
+msgid "It is a draft: visitors do not see it yet."
+msgstr ""
+
+msgid "More options"
+msgstr ""
+
+#, python-format
+msgid "%(counter)s required thing is missing. You can save a draft now and publish later."
+msgid_plural "%(counter)s required things are missing. You can save a draft now and publish later."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Everything required is here."
+msgstr ""
+
+msgid "Unpublish: back to a draft"
+msgstr ""
+
+msgid "Save as draft"
+msgstr ""
+
+msgid "What the entry still needs"
+msgstr ""
+
+#, python-format
+msgid "%(counter)s thing left before you can publish"
+msgid_plural "%(counter)s things left before you can publish"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Ready to publish"
+msgstr ""
+
+msgid "Required"
+msgstr ""
+
+msgid "Worth adding"
+msgstr ""
+
+msgid "The list updates when you save."
+msgstr ""
+
+msgid "Delete this entry"
+msgstr ""
+
+msgid "This removes the entry, its parts and every link to it. The files stay in Media. It cannot be undone."
+msgstr ""
+
+msgid "Delete the entry for good"
 msgstr ""
 
 msgid "Entries that use the field:"

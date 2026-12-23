@@ -64,24 +64,29 @@ class ContactForm(HoneypotForm):
     )
 
 
-def _text() -> forms.TextInput:
+def text_input() -> forms.TextInput:
     return forms.TextInput(attrs={"class": "input"})
 
 
-def _long_text() -> forms.Textarea:
+def long_text_input() -> forms.Textarea:
     return forms.Textarea(attrs={"class": "input", "rows": 7})
 
 
 class ProfileForm(forms.Form):
-    name = forms.CharField(label=_("Name"), max_length=SHORT_LENGTH, widget=_text())
+    name = forms.CharField(
+        label=_("Name"), max_length=SHORT_LENGTH, widget=text_input()
+    )
     handle = forms.CharField(
-        label=_("Handle"), max_length=SHORT_LENGTH, required=False, widget=_text()
+        label=_("Handle"), max_length=SHORT_LENGTH, required=False, widget=text_input()
     )
     tagline = forms.CharField(
-        label=_("Tagline"), max_length=LONG_LENGTH, required=False, widget=_text()
+        label=_("Tagline"), max_length=LONG_LENGTH, required=False, widget=text_input()
     )
     bio = forms.CharField(
-        label=_("Bio"), required=False, help_text=_("Markdown."), widget=_long_text()
+        label=_("Bio"),
+        required=False,
+        help_text=_("Markdown."),
+        widget=long_text_input(),
     )
     email = forms.EmailField(
         label=_("E-mail for the contact form"),
@@ -95,13 +100,13 @@ class ProfileForm(forms.Form):
         max_length=SHORT_LENGTH,
         required=False,
         help_text=_("“Friends” when blank."),
-        widget=_text(),
+        widget=text_input(),
     )
     friends_intro = forms.CharField(
         label=_("Intro of the friends section"),
         required=False,
         help_text=_("Markdown."),
-        widget=_long_text(),
+        widget=long_text_input(),
     )
 
     def __init__(self, data: QueryDict | None, *, profile: ProfileDTO | None) -> None:
@@ -135,15 +140,15 @@ class _TypeForm(forms.Form):
     """Settings both type forms hold, plus a label input per field of the type."""
 
     label = forms.CharField(
-        label=_("Name of one"), max_length=_NAME_MAX_LENGTH, widget=_text()
+        label=_("Name of one"), max_length=_NAME_MAX_LENGTH, widget=text_input()
     )
     label_plural = forms.CharField(
-        label=_("Name of many"), max_length=_NAME_MAX_LENGTH, widget=_text()
+        label=_("Name of many"), max_length=_NAME_MAX_LENGTH, widget=text_input()
     )
     route = forms.SlugField(
         label=_("Address"),
         max_length=_NAME_MAX_LENGTH,
-        widget=_text(),
+        widget=text_input(),
         help_text=_("The list lives at /address/ on the site."),
     )
     colour = forms.RegexField(
@@ -177,7 +182,7 @@ class _TypeForm(forms.Form):
                 initial=label,
                 max_length=_NAME_MAX_LENGTH,
                 required=labels_required,
-                widget=_text(),
+                widget=text_input(),
             )
 
     @property
@@ -212,7 +217,7 @@ class NewTypeForm(_TypeForm):
         label=_("Key"),
         max_length=_NAME_MAX_LENGTH,
         required=False,
-        widget=_text(),
+        widget=text_input(),
         help_text=_("Names the type in exports. Made from the name when blank."),
     )
 
@@ -250,7 +255,7 @@ class ChangeTypeForm(_TypeForm):
         label=_("Name of a new field"),
         max_length=_NAME_MAX_LENGTH,
         required=False,
-        widget=_text(),
+        widget=text_input(),
         help_text=_("Leave blank to add none."),
     )
     new_field_kind = forms.ChoiceField(
@@ -323,7 +328,7 @@ class UploadForm(forms.Form):
         max_length=ALT_LENGTH,
         required=False,
         help_text=_("Required for images; for memes, transcribe the text."),
-        widget=_text(),
+        widget=text_input(),
     )
 
     def to_data(self, folder: str) -> UploadData:
@@ -347,7 +352,7 @@ class FolderForm(forms.Form):
             "Lowercase letters, digits, hyphens and underscores. "
             "The name becomes a part of the address of each file in the folder."
         ),
-        widget=_text(),
+        widget=text_input(),
     )
 
     def __init__(self, data: QueryDict | None, *, parent: str) -> None:

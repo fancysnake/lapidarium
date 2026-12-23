@@ -123,8 +123,9 @@ reports every problem by file:
 - metadata keys are fields of the type and their values fit the field kind;
 - built-in fields are only those the type's role uses, with `end_at` on or
   after `start_at`;
-- parts are allowed by the type, required parts are present, and their assets
-  exist;
+- parts are allowed by the type and their assets exist;
+- a published entry has every field and part its type requires; a draft may
+  lack them;
 - relations point at other entries in the same bundle, `part_of` at a
   container, without loops, and never from published to draft;
 - the profile's photo and every button are among the assets, and each button

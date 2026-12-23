@@ -14,7 +14,7 @@
                 <li>
                   <a class="type-button"
                      data-type="{{ use.entry_type.key }}"
-                     href="{{ entry_add }}?type={{ use.entry_type.key|urlencode }}">{{ use.entry_type.label }}</a>
+                     href="{% url 'panel_entry_new' key=use.entry_type.key %}">{{ use.entry_type.label }}</a>
                 </li>
               {% endfor %}
             </ul>
@@ -68,7 +68,7 @@
               <time datetime="{{ card.entry.start_at|date:'c' }}">{{ card.entry.start_at|date:"DATE_FORMAT" }}</time>
             </p>
             <a class="panel-list__title"
-               href="{% url 'admin:lapidarium_db_entry_open' type_key=card.entry_type.key slug=card.entry.slug %}">{{ card.entry.title }}</a>
+               href="{% url 'panel_entry' type_key=card.entry_type.key slug=card.entry.slug %}">{{ card.entry.title }}</a>
             <p class="panel-muted">{% translate "On the site and in the calendar feed." %}</p>
           </div>
         {% empty %}

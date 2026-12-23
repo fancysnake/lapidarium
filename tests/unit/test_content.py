@@ -631,7 +631,7 @@ def test_import_holds_relations_to_the_relation_rules(repos):
                     _relation("related", "moose"),
                 ]
             ),
-            entry_data("draft", status="draft"),
+            entry_data("draft", status=EntryStatus.DRAFT),
             entry_data("other", relations=[_relation("inspired_by", "draft")]),
             entry_data(
                 "saga",
@@ -658,7 +658,6 @@ def test_import_holds_relations_to_the_relation_rules(repos):
             "Relation to session/other: Unknown relation role 'sequel_of'.",
             "Relation to itself.",
         ],
-        "content/session/draft.md": ["Link at least one entry as: Inspired_By."],
         "content/session/other.md": [
             "Relation to session/draft: A published entry cannot link to a draft."
         ],
@@ -821,3 +820,35 @@ def test_import_accepts_a_part_without_an_asset(repos):
 
     [saved] = [c.args[0] for c in repos.entries.save.call_args_list]
     assert saved["parts"] == entry["parts"]
+
+
+def test_import_lets_a_draft_lack_what_its_type_requires(repos):
+    session = type_data(
+        required_parts=[PartKind.TEXT],
+        fields=[
+            field_data("system", required=True),
+            field_data(
+                "inspired_by", FieldKind.RELATION, target_type="session", required=True
+            ),
+        ],
+    )
+    event = type_data("event", role=TypeRole.CALENDAR, tint="#f0f0f0")
+    repos.store.read.return_value = _bundle(
+        types=[session, event],
+        entries=[
+            entry_data("draft", status=EntryStatus.DRAFT, summary=""),
+            entry_data("later", "event", status=EntryStatus.DRAFT),
+            entry_data("moose"),
+        ],
+    )
+
+    with pytest.raises(BundleValidationError) as caught:
+        _import_service(repos).import_from(ROOT)
+
+    assert caught.value.errors == {
+        "content/session/moose.md": [
+            "metadata.system: This field is required.",
+            "Session needs at least one text part.",
+            "Link at least one entry as: Inspired_By.",
+        ]
+    }

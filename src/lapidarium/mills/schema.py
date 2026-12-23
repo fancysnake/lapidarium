@@ -37,8 +37,16 @@ from lapidarium.pacts.services import SchemaServiceProtocol
 from lapidarium.specs import CONTRAST_FLOOR, SLUG_PATTERN, gettext_noop
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+    from collections.abc import (
+        Callable,
+        Collection,
+        Hashable,
+        Iterable,
+        Mapping,
+        Sequence,
+    )
 
+    from lapidarium.pacts.content import FieldDefinitionDTO
     from lapidarium.pacts.theme import SchemeColoursDTO
 
 _BLANK = frozenset({None, ""})
@@ -65,7 +73,10 @@ lighten = functools.cache(_lift)
 
 
 def url_host(url: str) -> str | None:
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         return None
     return parts.hostname
@@ -77,6 +88,17 @@ def url_errors(url: str) -> list[str]:
 
 
 _KEY = Message(gettext_noop("Key"))
+
+
+def missing_relation_fields(
+    entry_type: EntryTypeDTO, linked: Collection[str]
+) -> list[FieldDefinitionDTO]:
+    """Return the type's required relation fields that no role in `linked` fills."""
+    return [
+        f
+        for f in entry_type.fields
+        if f.kind == FieldKind.RELATION and f.required and f.key not in linked
+    ]
 
 
 def slug_errors(name: Message, value: str) -> list[Message]:
@@ -224,14 +246,14 @@ class SchemaService(SchemaServiceProtocol):
 
     @override
     def check_builtins(
-        self, role: TypeRole, values: Mapping[str, object]
+        self, role: TypeRole, values: Mapping[str, object], *, complete: bool = True
     ) -> dict[str, str]:
         errors: dict[str, str] = {}
         for key in BUILTIN_DEFAULTS:
             value = values.get(key)
             if key not in ROLE_BUILTINS[role] and value not in {*_BLANK, False}:
                 errors[key] = f"Not used by the {role} role."
-            elif key in ROLE_REQUIRED[role] and value in _BLANK:
+            elif complete and key in ROLE_REQUIRED[role] and value in _BLANK:
                 errors[key] = "This field is required."
         start, end = values.get("start_at"), values.get("end_at")
         if (
@@ -267,7 +289,11 @@ class SchemaService(SchemaServiceProtocol):
 
     @override
     def check_part_kinds(
-        self, entry_type: EntryTypeDTO, kinds: Sequence[PartKind]
+        self,
+        entry_type: EntryTypeDTO,
+        kinds: Sequence[PartKind],
+        *,
+        complete: bool = True,
     ) -> list[str]:
         errors = [
             f"{entry_type.label} does not allow {kind} parts."
@@ -277,7 +303,7 @@ class SchemaService(SchemaServiceProtocol):
         errors.extend(
             f"{entry_type.label} needs at least one {kind} part."
             for kind in entry_type.required_parts
-            if kind not in kinds
+            if complete and kind not in kinds
         )
         return errors
 
@@ -326,14 +352,8 @@ class SchemaService(SchemaServiceProtocol):
     def check_relation_roles(
         self, entry_type: EntryTypeDTO, roles: Iterable[str]
     ) -> list[str]:
-        linked = set(roles)
-        if missing := [
-            f.label
-            for f in entry_type.fields
-            if f.kind == FieldKind.RELATION and f.required and f.key not in linked
-        ]:
-            return [f"Link at least one entry as: {', '.join(missing)}."]
-        return []
+        missing = [f.label for f in missing_relation_fields(entry_type, set(roles))]
+        return [f"Link at least one entry as: {', '.join(missing)}."] if missing else []
 
     @override
     def derive_tint(self, colour: str) -> str:

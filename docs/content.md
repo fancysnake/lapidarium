@@ -69,11 +69,11 @@ migration.
 own look, which no theme changes, and five pages:
 
 - **Desk** has a button for each type, the drafts, the entries changed last
-  and the coming events. A button opens the admin's form for a new entry of
+  and the coming events. A button opens the panel's form for a new entry of
   that type.
 - **All entries** lists every entry, drafts among them. Filter the list by
-  type and by status, or find an entry by its title. A title opens the entry
-  in the admin.
+  type and by status, or find an entry by its title. A title opens the entry's
+  form.
 - **Structure** shows the types by what they are for: pieces of work, events,
   projects, activities and sections. Each type lists its address, the types
   its entries are part of, the types it holds, and its entry count, which
@@ -109,10 +109,53 @@ own look, which no theme changes, and five pages:
 
 A superuser also gets an **Admin** link in the panel's header.
 
-The panel's entry buttons and titles open the admin, which checks the
-account's permissions. A button for a new entry needs the permission to add
-entries. An entry's title needs the permission to view or change entries.
-Without that permission, the admin shows a "forbidden" page.
+**The entry form** adds and changes an entry in the panel. Its sections follow
+the order a visitor meets the entry: the basics, the dates, the content, the
+details of the type, lists and cards, connections, and publishing. A type
+without a page of its own, such as a meme, starts with its content.
+
+Each input shows how much it matters:
+
+- **required**: a published entry of the type must have it. These are the
+  title, the summary, and what the type requires, such as the start of an
+  event, a required field or a required part.
+- **recommended**: something on the site uses it. These are a field a card
+  shows or a list filters by, the date a list sorts by, the cover, the tags of
+  a type whose list filters by tag, and the project or section the entry is
+  part of.
+- No mark: optional. The rare ones sit under **More options**, and that line
+  names what is inside. It opens by itself when one of its inputs has an error.
+
+The box beside the form lists what is required and what is worth adding, and
+marks what the entry has. It updates when you save.
+
+**Save as draft** saves an entry that has a title, whatever else is missing.
+A draft must still be correct in what it does have: a broken address or a part
+the type does not allow is refused. **Publish** puts the entry on the site, and
+applies every rule of the type first. A published entry has **Save** and
+**Unpublish: back to a draft**. Content files follow the same rule: an import
+accepts a draft that lacks what its type requires.
+
+- A new entry gets its address from its title. Under More options in
+  Publishing you can type another one, or change it later; the old address
+  then stops working.
+- A field with five choices or fewer shows every choice as a button.
+- A part shows only the inputs of its kind: a text has its text, an image its
+  file and caption. Each save adds at most one part of each kind. **Position**
+  orders the parts, and **Remove this part** drops one. Upload a file on the
+  Media page first; the form then offers it for covers and parts.
+- Each save adds at most one link of each role to another entry, and one
+  address of the same entry elsewhere.
+- **Delete this entry**, under the form, removes the entry, its parts and
+  every link to it. The files stay in Media.
+
+To a published entry the form applies every rule of the type: required fields
+and parts, the parts it allows, and the rules for links between entries.
+
+The form checks the account's permissions. A new entry needs the permission
+to add entries, a change the permission to change them, and a deletion the
+permission to delete them. Without that permission, the panel answers
+"forbidden".
 
 To create a type, pick a purpose in the panel, such as a job, a craft or a
 section. The form opens on the purpose's suggested names, address and fields.

@@ -28,7 +28,7 @@
           </li>
           <li>
             <a href="{% url 'panel_entries' %}"
-               {% if current_page == "panel_entries" %}aria-current="page"{% endif %}>{% translate "All entries" %}</a>
+               {% if current_page == "panel_entries" %}aria-current="page"{% elif section == "entries" %}aria-current="true"{% endif %}>{% translate "All entries" %}</a>
           </li>
           <li>
             <a href="{% url 'panel_structure' %}"

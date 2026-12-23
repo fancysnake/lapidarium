@@ -1,6 +1,6 @@
 [project]
 name = "lapidarium"
-version = "0.2.0"
+version = "0.3.0"
 description = "Self-hosted home base for multi-format creators: admin-defined content types, every piece at its own address, markdown export. Django, PostgreSQL, zero Node."
 authors = [{ name = "Radosław Ganczarek", email = "radoslaw@ganczarek.in" }]
 license = { text = "MIT" }
@@ -479,11 +479,14 @@ ignore_names = [
     "dark_colours",
     "href",
     "menu",
+    "more_names",
+    "more_open",
     "next_up",
     "panel",
     "stylesheets",
     "timeline",
     "total",
+    "why",
     # Form fields read from cleaned_data
     "new_field_kind",
     "new_field_label",

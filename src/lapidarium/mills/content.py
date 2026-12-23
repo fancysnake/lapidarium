@@ -456,7 +456,9 @@ class ContentImportService(ContentImportServiceProtocol):
                 continue
             messages = []
             try:
-                metadata[key] = validate_metadata(entry_type, entry["metadata"])
+                metadata[key] = validate_metadata(
+                    entry_type, entry["metadata"], complete=entry["status"].complete
+                )
             except MetadataValidationError as exc:
                 messages.extend(f"metadata.{k}: {m}" for k, m in exc.errors.items())
             messages.extend(self._entry_errors(entry, entry_type, assets=assets))
@@ -512,8 +514,9 @@ class ContentImportService(ContentImportServiceProtocol):
                     ),
                 ]
                 messages.extend(f"Relation to {'/'.join(target)}: {m}" for m in found)
-        roles = [role for role, _ in links]
-        messages.extend(self._schema.check_relation_roles(source.entry_type, roles))
+        if entry["status"].complete:
+            roles = [role for role, _ in links]
+            messages.extend(self._schema.check_relation_roles(source.entry_type, roles))
         return messages
 
     def _entry_errors(
@@ -525,7 +528,10 @@ class ContentImportService(ContentImportServiceProtocol):
     ) -> list[str]:
         slug = Message(gettext_noop("Slug"))
         messages = [str(error) for error in slug_errors(slug, entry["slug"])]
-        builtins = self._schema.check_builtins(entry_type.role, entry)
+        complete = entry["status"].complete
+        builtins = self._schema.check_builtins(
+            entry_type.role, entry, complete=complete
+        )
         messages.extend(f"{k}: {m}" for k, m in builtins.items())
         if entry["cover"] and entry["cover"] not in assets:
             messages.append(f"Cover {entry['cover']!r} is not among the assets.")
@@ -536,7 +542,9 @@ class ContentImportService(ContentImportServiceProtocol):
             alt = assets[part["asset"]]["alt"] if part["asset"] else None
             messages.extend(self._schema.check_part(part, alt))
         kinds = [part["kind"] for part in entry["parts"]]
-        messages.extend(self._schema.check_part_kinds(entry_type, kinds))
+        messages.extend(
+            self._schema.check_part_kinds(entry_type, kinds, complete=complete)
+        )
         return messages
 
 

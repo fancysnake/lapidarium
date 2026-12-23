@@ -1,8 +1,82 @@
 """What the content panel shows of the entries, drafts among them."""
 
+from typing import TYPE_CHECKING
+
 from pydantic import BaseModel, ConfigDict
 
-from lapidarium.pacts.content import EntryDTO, EntryRefDTO, EntryStatus, EntryTypeDTO
+from lapidarium.pacts.content import (
+    EntryContentData,
+    EntryDTO,
+    EntryRefDTO,
+    EntryStatus,
+    EntryTypeDTO,
+    MediaAssetDTO,
+    MetadataFitDTO,
+    MetadataInput,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from lapidarium.pacts.messages import Message
+
+# Prefixes of what an entry can hold, in the keys of its errors and in the names
+# of what its type requires or recommends: `metadata.<field key>` is a metadata
+# field, `parts.<kind>` a part of the kind, `relations.<role>` a link in the role.
+METADATA_NAMES = "metadata."
+PART_NAMES = "parts."
+LINK_NAMES = "relations."
+
+
+class EntryEditData(EntryContentData):
+    """An entry as the panel's form sends it.
+
+    A blank `slug` keeps the slug the entry has, or makes one from the title
+    for a new entry. `metadata` holds raw values, one per field of the type.
+    A draft may lack what its type requires; a published entry may not.
+    """
+
+    metadata: dict[str, MetadataInput]
+
+
+class EntryValidationError(Exception):
+    """An entry that breaks the content rules.
+
+    Messages are grouped by the key of `EntryEditData` they are about;
+    a metadata field has the key `metadata.<field key>`. A `Message` is for
+    the gate to translate; a `str` is shown as it is.
+    """
+
+    def __init__(self, errors: Mapping[str, Sequence[Message | str]]) -> None:
+        super().__init__(
+            "; ".join(f"{key}: {msg}" for key, msgs in errors.items() for msg in msgs)
+        )
+        self.errors = {key: list(msgs) for key, msgs in errors.items()}
+
+
+class EntryFormDTO(BaseModel):
+    """What the form of one entry offers.
+
+    `entry` is `None` for a new entry. `fits` holds how its stored metadata
+    fits the type's fields now. `roles` labels each role a link of the type can
+    take and `targets` lists the entries each role can link to.
+
+    `required` names what a published entry of the type must hold, and
+    `recommended` what a list, a card or another page uses when it is there.
+    A name is a key of `EntryEditData`, `metadata.<field key>`,
+    `parts.<kind>` or `relations.<role>`.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    entry_type: EntryTypeDTO
+    entry: EntryDTO | None
+    assets: tuple[MediaAssetDTO, ...]
+    fits: dict[str, MetadataFitDTO]
+    roles: dict[str, str]
+    required: frozenset[str]
+    recommended: frozenset[str]
+    targets: dict[str, tuple[EntryRefDTO, ...]]
 
 
 class EntryRowDTO(BaseModel):

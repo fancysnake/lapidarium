@@ -39,7 +39,12 @@ if TYPE_CHECKING:
         UploadData,
     )
     from lapidarium.pacts.db import DatabaseProbeProtocol
-    from lapidarium.pacts.editing import DeskDTO, EntryListDTO
+    from lapidarium.pacts.editing import (
+        DeskDTO,
+        EntryEditData,
+        EntryFormDTO,
+        EntryListDTO,
+    )
     from lapidarium.pacts.maintenance import MaintenanceNoticeDTO
     from lapidarium.pacts.media import MediaFileDTO, MediaFolderDTO, MediaListDTO
     from lapidarium.pacts.messages import Message
@@ -70,16 +75,27 @@ class MetadataServiceProtocol(Protocol):
 
 class SchemaServiceProtocol(Protocol):
     def check_builtins(
-        self, role: TypeRole, values: Mapping[str, object]
+        self, role: TypeRole, values: Mapping[str, object], *, complete: bool = True
     ) -> dict[str, str]:
-        """Per-column errors for built-ins the role requires or does not use."""
+        """Per-column errors for built-ins the role requires or does not use.
+
+        With `complete` off, as for a draft, a required built-in may be blank.
+        """
 
     def check_part(self, part: PartData, asset_alt: str | None) -> list[str]:
         """Errors for one part; `asset_alt` is `None` when no asset is attached."""
 
     def check_part_kinds(
-        self, entry_type: EntryTypeDTO, kinds: Sequence[PartKind]
-    ) -> list[str]: ...
+        self,
+        entry_type: EntryTypeDTO,
+        kinds: Sequence[PartKind],
+        *,
+        complete: bool = True,
+    ) -> list[str]:
+        """Errors for kinds the type does not allow, or requires and lacks.
+
+        With `complete` off, as for a draft, a required kind may be absent.
+        """
 
     def relation_roles(self, entry_type: EntryTypeDTO) -> dict[str, str]:
         """Roles the type's links can take, each with its label."""
@@ -160,11 +176,32 @@ class EditingServiceProtocol(Protocol):
         """
 
 
+class EntryEditorServiceProtocol(Protocol):
+    def form(self, type_key: str, slug: str = "") -> EntryFormDTO:
+        """Return what the form of an entry offers; a blank `slug` is a new entry.
+
+        Raises `NotFoundError` for an unknown type or entry.
+        """
+
+    def save(self, type_key: str, slug: str, *, data: EntryEditData) -> str:
+        """Create the entry, or change the one at `slug`, and return its slug.
+
+        A blank `slug` creates. Raises `NotFoundError` for an unknown type or
+        entry, `EntryValidationError` when `data` breaks the content rules.
+        """
+
+    def delete(self, type_key: str, slug: str) -> None:
+        """Delete the entry and every link to it; `NotFoundError` without one."""
+
+
 class ContentServicesProtocol(Protocol):
-    """Moving content in and out, seeding a fresh site, listing entries to edit."""
+    """Moving content in and out, seeding a fresh site, listing and editing entries."""
 
     @property
     def editing(self) -> EditingServiceProtocol: ...
+
+    @property
+    def editor(self) -> EntryEditorServiceProtocol: ...
 
     @property
     def media(self) -> MediaServiceProtocol: ...

@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- The panel has its own entry form, which adds, changes and deletes entries
+  for an account with the matching entry permission. Its sections follow the
+  order a visitor meets the entry. Each input is marked required, recommended
+  or left unmarked; rare inputs sit under **More options**. A box beside the
+  form lists what the entry still needs.
+- A draft saves with only a title; publishing applies every rule of the type.
+  An import of content files accepts an incomplete draft too.
+
+### Changed
+
+- The panel's entry buttons and titles open the panel's entry form, not the
+  admin.
+- The base theme declares `engine = "0.3"`. A theme whose `theme.toml` stays
+  on `0.2` gets the warning `lapidarium.W002`.
+
+### Fixed
+
+- The admin and the panel show every type error in the account's language.
+- Inputs on public forms, such as the contact form, have their normal height.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
@@ -151,6 +175,7 @@ All notable changes to this project are documented here. The format follows
 - cabinet's pull request rituals (`refresh`, `cover`, `review`, `labels`) via
   `.vekna.toml`.
 
-[unreleased]: https://github.com/fancysnake/lapidarium/compare/v0.2.0...HEAD
+[unreleased]: https://github.com/fancysnake/lapidarium/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/fancysnake/lapidarium/releases/tag/v0.3.0
 [0.2.0]: https://github.com/fancysnake/lapidarium/releases/tag/v0.2.0
 [0.1.0]: https://github.com/fancysnake/lapidarium/releases/tag/v0.1.0

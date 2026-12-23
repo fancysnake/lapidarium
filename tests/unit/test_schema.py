@@ -153,6 +153,9 @@ def test_check_part_kinds(schema):
     )
 
     assert schema.check_part_kinds(entry_type, [PartKind.TEXT]) == []
+    assert schema.check_part_kinds(entry_type, [PartKind.IMAGE], complete=False) == [
+        "Session does not allow image parts."
+    ]
     assert schema.check_part_kinds(
         entry_type, [PartKind.IMAGE, PartKind.IMAGE, PartKind.VIDEO]
     ) == [
@@ -478,7 +481,16 @@ def test_every_allowed_part_may_be_required(schema):
         ("https://example.com/a", "example.com"),
         ("ftp://example.com/a", None),
         ("https:///a", None),
+        ("http://[", None),
     ),
 )
 def test_url_host_is_the_host_of_a_full_http_address(url, host):
     assert url_host(url) == host
+
+
+def test_an_incomplete_entry_may_lack_a_required_built_in_but_not_misuse_one(schema):
+    values = {"start_at": None, "date": dt.date(2026, 1, 1)}
+
+    assert schema.check_builtins(TypeRole.CALENDAR, values, complete=False) == {
+        "date": "Not used by the calendar role."
+    }

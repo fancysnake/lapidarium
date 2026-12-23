@@ -8,7 +8,7 @@
         {% else %}
           {% translate "Part of the entry:" %}
         {% endif %}
-        <a href="{% url 'admin:lapidarium_db_entry_open' type_key=use.entry.type_key slug=use.entry.slug %}">{{ use.entry.title }}</a>
+        <a href="{% url 'panel_entry' type_key=use.entry.type_key slug=use.entry.slug %}">{{ use.entry.title }}</a>
         {% if use.entry.status == "draft" %}({% translate "draft" %}){% endif %}
       {% elif use.kind == "friend" %}
         {% translate "Button of the friend:" %}

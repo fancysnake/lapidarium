@@ -55,6 +55,17 @@ def gettext_noop(text: str) -> str:
     return text
 
 
+# Built-ins an entry can lack, but a list, a card or the timeline uses.
+ROLE_RECOMMENDED: Mapping[TypeRole, frozenset[str]] = {
+    TypeRole.THING: frozenset({"date"}),
+    TypeRole.CALENDAR: frozenset({"end_at", "location"}),
+    TypeRole.CONTAINER_TIMESPAN: frozenset(),
+    TypeRole.CONTAINER_OUTCOME: frozenset({"start_at"}),
+    TypeRole.CONTAINER_SECTION: frozenset(),
+}
+# The list filter that reads the tags of an entry.
+TAG_FILTER = "tag"
+
 # What the owner calls each type role.
 MECHANIC_NAMES: Mapping[TypeRole, str] = {
     TypeRole.THING: gettext_noop("Pieces of work"),

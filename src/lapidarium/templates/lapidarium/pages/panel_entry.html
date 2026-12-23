@@ -1,0 +1,125 @@
+{% extends "lapidarium/panel_base.html" %}
+{% load i18n lapidarium %}
+{% block title %}{% if entry %}{{ entry.title }}{% else %}{% translate "New entry" %}{% endif %} · {{ site_name }}{% endblock title %}
+{% block main %}
+  <main class="panel-main" data-type="{{ entry_type.key }}">
+    <div class="entry-head">
+      {% include "lapidarium/components/type-label.html" %}
+      <h1 class="panel-title">
+        {% if entry %}
+          {{ entry.title }}
+        {% else %}
+          {% blocktranslate with label=entry_type.label trimmed %}
+            New: {{ label }}
+          {% endblocktranslate %}
+        {% endif %}
+      </h1>
+      <p class="panel-lead">
+        {% translate "Give what is marked required to publish. A draft saves with only a title." %}
+        <a href="{% url 'panel_entries' %}?type={{ entry_type.key|urlencode }}">{% blocktranslate with label=entry_type.label_plural trimmed %}
+          Back to {{ label }}
+        {% endblocktranslate %}</a>
+      </p>
+    </div>
+    {% if saved %}
+      <p class="notice" role="status">
+        {% translate "The entry is saved." %}
+        {% if entry.status == "published" %}
+          <a href="{% entry_url entry %}">{% translate "See it on the site" %}</a>
+        {% else %}
+          {% translate "It is a draft: visitors do not see it yet." %}
+        {% endif %}
+      </p>
+    {% endif %}
+    <div class="entry-layout">
+      <form class="form panel-form entry-layout__form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="notice" role="alert">
+            {% include "lapidarium/components/form-errors.html" with errors=form.non_field_errors %}
+          </div>
+        {% endif %}
+        {% for section in sections %}
+          <section class="form-section" id="{{ section.key }}">
+            <h2 class="form-section__title">{{ section.title }}</h2>
+            <p class="form-section__why">{{ section.why }}</p>
+            {% for block in section.blocks %}
+              {% include "lapidarium/components/form-block.html" %}
+            {% endfor %}
+            {% if section.more %}
+              <details class="more" {% if section.more_open %}open{% endif %}>
+                <summary>
+                  {% translate "More options" %}
+                  <span>{{ section.more_names }}</span>
+                </summary>
+                <div class="form">
+                  {% for block in section.more %}
+                    {% include "lapidarium/components/form-block.html" %}
+                  {% endfor %}
+                </div>
+              </details>
+            {% endif %}
+          </section>
+        {% endfor %}
+        <div class="entry-actions">
+          <p>
+            {% if todo.missing %}
+              {% blocktranslate count counter=todo.missing trimmed %}
+                {{ counter }} required thing is missing. You can save a draft now and publish later.
+              {% plural %}
+                {{ counter }} required things are missing. You can save a draft now and publish later.
+              {% endblocktranslate %}
+            {% else %}
+              {% translate "Everything required is here." %}
+            {% endif %}
+          </p>
+          {% if entry.status == "published" %}
+            <button class="btn btn--primary" type="submit" name="status" value="published">{% translate "Save" %}</button>
+            <button class="btn" type="submit" name="status" value="draft">{% translate "Unpublish: back to a draft" %}</button>
+          {% else %}
+            <button class="btn" type="submit" name="status" value="draft">{% translate "Save as draft" %}</button>
+            <button class="btn btn--primary" type="submit" name="status" value="published">{% translate "Publish" %}</button>
+          {% endif %}
+        </div>
+      </form>
+      <aside class="entry-layout__side" aria-label="{% translate "What the entry still needs" %}">
+        <div class="side-box">
+          <h2 class="side-box__title">
+            {% if todo.missing %}
+              {% blocktranslate count counter=todo.missing trimmed %}
+                {{ counter }} thing left before you can publish
+              {% plural %}
+                {{ counter }} things left before you can publish
+              {% endblocktranslate %}
+            {% else %}
+              {% translate "Ready to publish" %}
+            {% endif %}
+          </h2>
+          <p class="todo__group">{% translate "Required" %}</p>
+          {% include "lapidarium/components/todo-list.html" with items=todo.required %}
+          {% if todo.recommended %}
+            <p class="todo__group">{% translate "Worth adding" %}</p>
+            {% include "lapidarium/components/todo-list.html" with items=todo.recommended %}
+          {% endif %}
+          <p class="side-box__note">{% translate "The list updates when you save." %}</p>
+        </div>
+      </aside>
+    </div>
+    {% if entry %}
+      <form class="form panel-form"
+            method="post"
+            action="{% url 'panel_entry_delete' type_key=entry_type.key slug=entry.slug %}">
+        {% csrf_token %}
+        <details>
+          <summary>{% translate "Delete this entry" %}</summary>
+          <div class="form">
+            <p>{% translate "This removes the entry, its parts and every link to it. The files stay in Media. It cannot be undone." %}</p>
+            <div class="panel-form__actions">
+              <button class="btn" type="submit">{% translate "Delete the entry for good" %}</button>
+            </div>
+          </div>
+        </details>
+      </form>
+    {% endif %}
+  </main>
+{% endblock main %}
