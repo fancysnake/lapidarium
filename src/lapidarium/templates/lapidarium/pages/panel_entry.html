@@ -31,8 +31,6 @@
         {% endif %}
       </p>
     {% endif %}
-    {% entry_sections form as sections %}
-    {% entry_todo form as todo %}
     <div class="entry-layout">
       <form class="form panel-form entry-layout__form" method="post">
         {% csrf_token %}
@@ -41,21 +39,21 @@
             {% include "lapidarium/components/form-errors.html" with errors=form.non_field_errors %}
           </div>
         {% endif %}
-        {% for key, title, why, blocks, more, more_names, more_open in sections %}
-          <section class="form-section" id="{{ key }}">
-            <h2 class="form-section__title">{{ title }}</h2>
-            <p class="form-section__why">{{ why }}</p>
-            {% for legend, tier, rows, folded in blocks %}
+        {% for section in sections %}
+          <section class="form-section" id="{{ section.key }}">
+            <h2 class="form-section__title">{{ section.title }}</h2>
+            <p class="form-section__why">{{ section.why }}</p>
+            {% for block in section.blocks %}
               {% include "lapidarium/components/form-block.html" %}
             {% endfor %}
-            {% if more %}
-              <details class="more" {% if more_open %}open{% endif %}>
+            {% if section.more %}
+              <details class="more" {% if section.more_open %}open{% endif %}>
                 <summary>
                   {% translate "More options" %}
-                  <span>{{ more_names }}</span>
+                  <span>{{ section.more_names }}</span>
                 </summary>
                 <div class="form">
-                  {% for legend, tier, rows, folded in more %}
+                  {% for block in section.more %}
                     {% include "lapidarium/components/form-block.html" %}
                   {% endfor %}
                 </div>
@@ -63,34 +61,32 @@
             {% endif %}
           </section>
         {% endfor %}
-        {% with required=todo.0 recommended=todo.1 missing=todo.2 %}
-          <div class="entry-actions">
-            <p>
-              {% if missing %}
-                {% blocktranslate count counter=missing trimmed %}
-                  {{ counter }} required thing is missing. You can save a draft now and publish later.
-                {% plural %}
-                  {{ counter }} required things are missing. You can save a draft now and publish later.
-                {% endblocktranslate %}
-              {% else %}
-                {% translate "Everything required is here." %}
-              {% endif %}
-            </p>
-            {% if entry.status == "published" %}
-              <button class="btn btn--primary" type="submit" name="status" value="published">{% translate "Save" %}</button>
-              <button class="btn" type="submit" name="status" value="draft">{% translate "Unpublish: back to a draft" %}</button>
+        <div class="entry-actions">
+          <p>
+            {% if todo.missing %}
+              {% blocktranslate count counter=todo.missing trimmed %}
+                {{ counter }} required thing is missing. You can save a draft now and publish later.
+              {% plural %}
+                {{ counter }} required things are missing. You can save a draft now and publish later.
+              {% endblocktranslate %}
             {% else %}
-              <button class="btn" type="submit" name="status" value="draft">{% translate "Save as draft" %}</button>
-              <button class="btn btn--primary" type="submit" name="status" value="published">{% translate "Publish" %}</button>
+              {% translate "Everything required is here." %}
             {% endif %}
-          </div>
-        {% endwith %}
+          </p>
+          {% if entry.status == "published" %}
+            <button class="btn btn--primary" type="submit" name="status" value="published">{% translate "Save" %}</button>
+            <button class="btn" type="submit" name="status" value="draft">{% translate "Unpublish: back to a draft" %}</button>
+          {% else %}
+            <button class="btn" type="submit" name="status" value="draft">{% translate "Save as draft" %}</button>
+            <button class="btn btn--primary" type="submit" name="status" value="published">{% translate "Publish" %}</button>
+          {% endif %}
+        </div>
       </form>
       <aside class="entry-layout__side" aria-label="{% translate "What the entry still needs" %}">
         <div class="side-box">
           <h2 class="side-box__title">
-            {% if todo.2 %}
-              {% blocktranslate count counter=todo.2 trimmed %}
+            {% if todo.missing %}
+              {% blocktranslate count counter=todo.missing trimmed %}
                 {{ counter }} thing left before you can publish
               {% plural %}
                 {{ counter }} things left before you can publish
@@ -100,10 +96,10 @@
             {% endif %}
           </h2>
           <p class="todo__group">{% translate "Required" %}</p>
-          {% include "lapidarium/components/todo-list.html" with items=todo.0 %}
-          {% if todo.1 %}
+          {% include "lapidarium/components/todo-list.html" with items=todo.required %}
+          {% if todo.recommended %}
             <p class="todo__group">{% translate "Worth adding" %}</p>
-            {% include "lapidarium/components/todo-list.html" with items=todo.1 %}
+            {% include "lapidarium/components/todo-list.html" with items=todo.recommended %}
           {% endif %}
           <p class="side-box__note">{% translate "The list updates when you save." %}</p>
         </div>

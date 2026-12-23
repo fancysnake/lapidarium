@@ -174,10 +174,12 @@ def test_fit_metadata_fits_stored_values_or_says_why_not(metadata):
 
     assert fits == {
         "system": MetadataFitDTO(value="Mothership"),
-        "played": MetadataFitDTO(misfit="Expected a date (YYYY-MM-DD)."),
+        "played": MetadataFitDTO(
+            misfit="Expected a date (YYYY-MM-DD).", stored="spring 2024"
+        ),
         "players": MetadataFitDTO(value=4),
         "online": MetadataFitDTO(value=False),
-        "format": MetadataFitDTO(misfit="Choose one of: one-shot."),
+        "format": MetadataFitDTO(misfit="Choose one of: one-shot.", stored="campaign"),
     }
 
 

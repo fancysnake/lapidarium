@@ -20,10 +20,10 @@ if TYPE_CHECKING:
 
     from lapidarium.pacts.messages import Message
 
-# Prefix of the error key of a metadata field: `metadata.<field key>`.
-METADATA_ERRORS = "metadata."
-# Prefixes of what an entry can hold besides its values: `parts.<kind>` is a
-# part of the kind, `relations.<role>` a link in the role.
+# Prefixes of what an entry can hold, in the keys of its errors and in the names
+# of what its type requires or recommends: `metadata.<field key>` is a metadata
+# field, `parts.<kind>` a part of the kind, `relations.<role>` a link in the role.
+METADATA_NAMES = "metadata."
 PART_NAMES = "parts."
 LINK_NAMES = "relations."
 

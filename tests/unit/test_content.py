@@ -631,7 +631,7 @@ def test_import_holds_relations_to_the_relation_rules(repos):
                     _relation("related", "moose"),
                 ]
             ),
-            entry_data("draft", status="draft"),
+            entry_data("draft", status=EntryStatus.DRAFT),
             entry_data("other", relations=[_relation("inspired_by", "draft")]),
             entry_data(
                 "saga",
@@ -836,8 +836,8 @@ def test_import_lets_a_draft_lack_what_its_type_requires(repos):
     repos.store.read.return_value = _bundle(
         types=[session, event],
         entries=[
-            entry_data("draft", status="draft", summary=""),
-            entry_data("later", "event", status="draft"),
+            entry_data("draft", status=EntryStatus.DRAFT, summary=""),
+            entry_data("later", "event", status=EntryStatus.DRAFT),
             entry_data("moose"),
         ],
     )

@@ -22,7 +22,7 @@ from lapidarium.pacts.content import (
 )
 from lapidarium.pacts.editing import (
     LINK_NAMES,
-    METADATA_ERRORS,
+    METADATA_NAMES,
     PART_NAMES,
     DeskDTO,
     EntryEditData,
@@ -176,9 +176,9 @@ def _tiers(
             name = LINK_NAMES + field.key
             (required if field.required else recommended).add(name)
         elif field.required and field.kind.can_be_missing:
-            required.add(METADATA_ERRORS + field.key)
+            required.add(METADATA_NAMES + field.key)
         elif field.show_on_card or field.key in entry_type.list_filters:
-            recommended.add(METADATA_ERRORS + field.key)
+            recommended.add(METADATA_NAMES + field.key)
     # A type that requires an image shows that image where others show a cover.
     if PartKind.IMAGE not in entry_type.required_parts:
         recommended.add("cover")
@@ -195,13 +195,11 @@ def _clean_metadata(
     """Return the metadata cleaned; blank, with its errors noted, when it is wrong."""
     try:
         return validate_metadata(
-            entry_type,
-            data["metadata"],
-            complete=data["status"] == EntryStatus.PUBLISHED,
+            entry_type, data["metadata"], complete=data["status"].complete
         )
     except MetadataValidationError as exc:
         for key, message in exc.errors.items():
-            errors[METADATA_ERRORS + key].append(message)
+            errors[METADATA_NAMES + key].append(message)
     return {}
 
 
@@ -371,7 +369,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
         self, data: EntryEditData, role: TypeRole, *, errors: _Errors
     ) -> BuiltinValues:
         """Check the summary and the built-ins of the role; return the built-ins."""
-        complete = data["status"] == EntryStatus.PUBLISHED
+        complete = data["status"].complete
         if complete and not data["summary"].strip():
             errors["summary"].append(
                 Message(gettext_noop("A published entry needs a summary."))
@@ -429,7 +427,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
         kinds = [part["kind"] for part in data["parts"]]
         errors["parts"].extend(
             self._schema.check_part_kinds(
-                entry_type, kinds, complete=data["status"] == EntryStatus.PUBLISHED
+                entry_type, kinds, complete=data["status"].complete
             )
         )
 
@@ -474,7 +472,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
                         ),
                     )
                 )
-        if source.status == EntryStatus.DRAFT:
+        if not source.status.complete:
             return found
         roles = [relation["role"] for relation in relations]
         return found + self._schema.check_relation_roles(source.entry_type, roles)

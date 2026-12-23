@@ -80,6 +80,11 @@ class EntryStatus(StrEnum):
     DRAFT = "draft"
     PUBLISHED = "published"
 
+    @property
+    def complete(self) -> bool:
+        """Whether an entry of this status must hold all its type requires."""
+        return self is not EntryStatus.DRAFT
+
 
 class Outcome(StrEnum):
     ONGOING = "ongoing"
@@ -426,6 +431,8 @@ class MetadataFitDTO(BaseModel):
 
     value: MetadataValue | None = None
     misfit: str = ""
+    # The stored value that did not fit; blank when it did.
+    stored: MetadataValue = ""
 
 
 class MediaAssetDTO(BaseModel):

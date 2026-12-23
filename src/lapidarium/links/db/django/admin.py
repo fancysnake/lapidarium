@@ -435,8 +435,9 @@ class EntryForm(EntryFormBase):
         if instance is None:
             self.instance.type = self.entry_type
         self._type_dto = entry_type_dto(self.instance.type)
-        stored = self.instance.metadata
-        fits = build_services().metadata.fit_metadata(self._type_dto, stored)
+        fits = build_services().metadata.fit_metadata(
+            self._type_dto, self.instance.metadata
+        )
         for field in self._type_dto.fields:
             if field.kind == FieldKind.RELATION:
                 continue
@@ -447,7 +448,7 @@ class EntryForm(EntryFormBase):
                 help_text=(
                     format_html(
                         gettext("Stored “{}” no longer fits: {}"),
-                        stored[field.key],
+                        fit.stored,
                         fit.misfit,
                     )
                     if fit.misfit

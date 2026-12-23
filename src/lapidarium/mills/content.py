@@ -457,9 +457,7 @@ class ContentImportService(ContentImportServiceProtocol):
             messages = []
             try:
                 metadata[key] = validate_metadata(
-                    entry_type,
-                    entry["metadata"],
-                    complete=entry["status"] != EntryStatus.DRAFT,
+                    entry_type, entry["metadata"], complete=entry["status"].complete
                 )
             except MetadataValidationError as exc:
                 messages.extend(f"metadata.{k}: {m}" for k, m in exc.errors.items())
@@ -516,7 +514,7 @@ class ContentImportService(ContentImportServiceProtocol):
                     ),
                 ]
                 messages.extend(f"Relation to {'/'.join(target)}: {m}" for m in found)
-        if entry["status"] != EntryStatus.DRAFT:
+        if entry["status"].complete:
             roles = [role for role, _ in links]
             messages.extend(self._schema.check_relation_roles(source.entry_type, roles))
         return messages
@@ -530,7 +528,7 @@ class ContentImportService(ContentImportServiceProtocol):
     ) -> list[str]:
         slug = Message(gettext_noop("Slug"))
         messages = [str(error) for error in slug_errors(slug, entry["slug"])]
-        complete = entry["status"] != EntryStatus.DRAFT
+        complete = entry["status"].complete
         builtins = self._schema.check_builtins(
             entry_type.role, entry, complete=complete
         )

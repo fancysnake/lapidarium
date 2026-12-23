@@ -38,32 +38,35 @@ def staff_fixture(site):
 def _shown(response):
     """Return the inputs each section shows outside "More options" and folds."""
     return {
-        key: [
-            field.name
-            for _, _, rows, folded in blocks
-            if not folded
-            for field, _ in rows
+        section.key: [
+            row.field.name
+            for block in section.blocks
+            if not block.fold
+            for row in block.rows
         ]
-        for key, _, _, blocks, *_ in response.context["form"].sections()
+        for section in response.context["sections"]
     }
 
 
 def _more(response):
     """Return the inputs under "More options" and whether it is open, by section."""
     return {
-        key: ([field.name for *_, rows, _ in more for field, _ in rows], is_open)
-        for key, *_, more, _, is_open in response.context["form"].sections()
-        if more
+        section.key: (
+            [row.field.name for block in section.more for row in block.rows],
+            section.more_open,
+        )
+        for section in response.context["sections"]
+        if section.more
     }
 
 
 def _todo(response):
     """Return the labels of what is required and recommended, and what is missing."""
-    required, recommended, missing = response.context["form"].todo()
+    todo = response.context["todo"]
     return (
-        [str(label) for label, _, done in required if not done],
-        [str(label) for label, *_ in recommended],
-        missing,
+        [str(step.label) for step in todo.required if not step.done],
+        [str(step.label) for step in todo.recommended],
+        todo.missing,
     )
 
 

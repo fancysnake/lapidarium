@@ -1,12 +1,16 @@
 """The form of one entry, built from the entry's type."""
 
+import dataclasses
 import datetime as dt
+from enum import StrEnum
 from operator import itemgetter
 from typing import TYPE_CHECKING
 
 from django import forms
+from django.utils.functional import Promise
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+from pydantic import BaseModel, ConfigDict
 
 from lapidarium.gates.web.django.forms import long_text_input, text_input
 from lapidarium.pacts.content import (
@@ -22,7 +26,7 @@ from lapidarium.pacts.content import (
     RelationRole,
     TypeRole,
 )
-from lapidarium.pacts.editing import LINK_NAMES, METADATA_ERRORS, PART_NAMES
+from lapidarium.pacts.editing import LINK_NAMES, METADATA_NAMES, PART_NAMES
 from lapidarium.pacts.messages import Message
 
 if TYPE_CHECKING:
@@ -75,23 +79,100 @@ _OUTCOME_LABELS: Mapping[str, _StrOrPromise] = {
 
 # A choice of at most this many options shows every option on the page.
 _RADIO_MAX = 5
-_REQUIRED = "required"
-_RECOMMENDED = "recommended"
 
-# An input with how much it matters: required, recommended or blank.
-type _Row = tuple[forms.BoundField, str]
-# A legend, how much the block matters, its inputs, and how it is folded:
-# blank for a block that is not, else "closed", or "open" once it is used.
-type _Block = tuple[_StrOrPromise, str, tuple[_Row, ...], str]
-# Key, title, what it is for, its blocks, the blocks under "More options",
-# the names of those, and whether "More options" starts open.
-type Section = tuple[
-    str, _StrOrPromise, _StrOrPromise, tuple[_Block, ...], tuple[_Block, ...], str, bool
-]
-# A thing to give, the key of its section, and whether the form holds it.
-type _Step = tuple[_StrOrPromise, str, bool]
-# What is required, what is recommended, and how many required things are missing.
-type Todo = tuple[tuple[_Step, ...], tuple[_Step, ...], int]
+
+class Tier(StrEnum):
+    """How much the type wants an input."""
+
+    REQUIRED = "required"
+    RECOMMENDED = "recommended"
+
+
+class Fold(StrEnum):
+    """How a folded block starts: shut, or open once it is used."""
+
+    CLOSED = "closed"
+    OPEN = "open"
+
+
+# Labels are lazy translations, and a row holds the bound field it shows.
+_LAYOUT = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+
+class Row(BaseModel):
+    model_config = _LAYOUT
+
+    field: forms.BoundField
+    tier: Tier | None
+
+
+class Block(BaseModel):
+    model_config = _LAYOUT
+
+    legend: str | Promise
+    tier: Tier | None
+    rows: tuple[Row, ...]
+    fold: Fold | None
+
+
+class Section(BaseModel):
+    model_config = _LAYOUT
+
+    key: str
+    title: str | Promise
+    why: str | Promise
+    blocks: tuple[Block, ...]
+    # The blocks under "More options", their names, and whether it starts open.
+    more: tuple[Block, ...]
+    more_names: str
+    more_open: bool
+
+
+class Step(BaseModel):
+    """A thing to give, the key of its section, and whether the form holds it."""
+
+    model_config = _LAYOUT
+
+    label: str | Promise
+    section: str
+    done: bool
+
+
+class Todo(BaseModel):
+    model_config = _LAYOUT
+
+    required: tuple[Step, ...]
+    recommended: tuple[Step, ...]
+    # How many required things the form does not hold.
+    missing: int
+
+
+def _by_section[T]() -> dict[str, list[T]]:
+    return {key: [] for key in _TITLES}
+
+
+@dataclasses.dataclass
+class _Plan:
+    """Where each input goes, noted as the form makes the inputs."""
+
+    # Per section: the names of its lone inputs, its titled blocks, and its
+    # blocks under "More options".
+    lone: dict[str, list[str]] = dataclasses.field(default_factory=_by_section)
+    blocks: dict[
+        str, list[tuple[_StrOrPromise, Tier | None, list[str], Fold | None]]
+    ] = dataclasses.field(default_factory=_by_section)
+    more: dict[str, list[tuple[_StrOrPromise, list[str]]]] = dataclasses.field(
+        default_factory=_by_section
+    )
+    # What the type requires or recommends: its tier, label, section, the inputs
+    # that can give it, and whether the stored entry holds it.
+    wanted: list[tuple[Tier, _StrOrPromise, str, list[str], bool]] = dataclasses.field(
+        default_factory=list
+    )
+    tiers: dict[str, Tier | None] = dataclasses.field(default_factory=dict)
+    # The inputs that hold a stored value which no longer fits.
+    misfits: set[str] = dataclasses.field(default_factory=set)
+
 
 _TITLES: Mapping[str, _StrOrPromise] = {
     "basics": _("The basics"),
@@ -191,7 +272,7 @@ _METADATA_INPUTS: Mapping[
 
 
 def _metadata_field(
-    field: FieldDefinitionDTO, fit: MetadataFitDTO | None, *, stored: MetadataValue = ""
+    field: FieldDefinitionDTO, fit: MetadataFitDTO | None
 ) -> forms.Field:
     """Return the input of a field of the type, opening on the stored value."""
     initial: MetadataValue | dt.date | None = fit.value if fit else None
@@ -205,7 +286,7 @@ def _metadata_field(
         widget=widget(),
         help_text=(
             _("The stored value “%(stored)s” no longer fits: %(reason)s") % {
-                "stored": stored,
+                "stored": fit.stored,
                 "reason": fit.misfit,
             }
             if fit and fit.misfit
@@ -327,6 +408,9 @@ class EntryForm(forms.Form):
             ),
         )
         self._page = page
+        self._stored_parts = entry.parts if entry else ()
+        self._stored_links = entry.relations if entry else ()
+        self._stored_syndication = entry.syndication if entry else ()
         self._assets = [_BLANK_CHOICE, *((a.path, a.path) for a in page.assets)]
         self.fields["cover"] = forms.ChoiceField(
             label=_("Cover"),
@@ -335,18 +419,7 @@ class EntryForm(forms.Form):
             help_text=_("The picture on the card and on link previews."),
             widget=_select(),
         )
-        # Per section: the names of its lone inputs, then its titled blocks.
-        self._lone: dict[str, list[str]] = {key: [] for key in _TITLES}
-        self._blocks: dict[str, list[tuple[_StrOrPromise, str, list[str], str]]] = {
-            key: [] for key in _TITLES
-        }
-        self._more: dict[str, list[tuple[_StrOrPromise, list[str]]]] = {
-            key: [] for key in _TITLES
-        }
-        # What the type requires or recommends: its tier, label, section,
-        # the inputs that can give it, and whether the stored entry holds it.
-        self._wanted: list[tuple[str, _StrOrPromise, str, list[str], bool]] = []
-        self._tiers: dict[str, str] = {}
+        self._plan = _Plan()
         self._put("basics", "title", wanted="title")
         self._put("basics", "summary", wanted="summary")
         self._add_scalars()
@@ -359,10 +432,10 @@ class EntryForm(forms.Form):
         self._put("publishing", "license")
         self._add_syndication()
 
-    def _tier(self, wanted: str) -> str:
+    def _tier(self, wanted: str) -> Tier | None:
         if wanted in self._page.required:
-            return _REQUIRED
-        return _RECOMMENDED if wanted in self._page.recommended else ""
+            return Tier.REQUIRED
+        return Tier.RECOMMENDED if wanted in self._page.recommended else None
 
     def _want(
         self,
@@ -372,45 +445,57 @@ class EntryForm(forms.Form):
         section: str,
         names: list[str],
         held: bool = False,
-    ) -> str:
+    ) -> Tier | None:
         """Note what gives `wanted`, and return how much the type wants it."""
         if tier := self._tier(wanted):
-            self._wanted.append((tier, label, section, names, held))
+            self._plan.wanted.append((tier, label, section, names, held))
         return tier
 
-    def _put(self, section: str, name: str, *, wanted: str = "") -> None:
+    def _put(
+        self,
+        section: str,
+        name: str,
+        *,
+        wanted: str = "",
+        held: bool = False,
+        show: bool = False,
+    ) -> None:
         """Place a lone input: in the section when the type wants it, else under More.
 
-        The dates of a "when" section all show: they are few and read together.
+        `held` tells whether the stored entry gives `wanted` outside this input;
+        `show` keeps the input in the section even when the type does not want it.
         """
         tier = self._want(
-            wanted, self.fields[name].label or "", section=section, names=[name]
+            wanted,
+            self.fields[name].label or "",
+            section=section,
+            names=[name],
+            held=held,
         )
-        self._tiers[name] = tier
-        if tier or section == "when":
-            self._lone[section].append(name)
+        self._plan.tiers[name] = tier
+        if tier or show:
+            self._plan.lone[section].append(name)
         else:
-            self._more[section].append(("", [name]))
+            self._plan.more[section].append(("", [name]))
 
     def _add_scalars(self) -> None:
         """Add the built-ins of the type's role and its metadata fields."""
         entry_type = self._page.entry_type
-        section = "details" if entry_type.role == TypeRole.THING else "when"
+        dated = entry_type.role != TypeRole.THING
+        section = "when" if dated else "details"
         for name, field in _builtin_fields().items():
             if name in ROLE_BUILTINS[entry_type.role]:
                 self.fields[name] = field
-                self._put(section, name, wanted=name)
+                # The dates all show: they are few and read together.
+                self._put(section, name, wanted=name, show=dated)
         for definition in entry_type.fields:
             if definition.kind != FieldKind.RELATION:
                 fit = self._page.fits.get(definition.key)
-                stored = (
-                    self._page.entry.metadata.get(definition.key, "")
-                    if self._page.entry
-                    else ""
-                )
                 name = _META + definition.key
-                self.fields[name] = _metadata_field(definition, fit, stored=stored)
-                self._put("details", name, wanted=METADATA_ERRORS + definition.key)
+                self.fields[name] = _metadata_field(definition, fit)
+                if fit and fit.misfit:
+                    self._plan.misfits.add(name)
+                self._put("details", name, wanted=METADATA_NAMES + definition.key)
 
     def _part_block(self, prefix: str, kind: PartKind) -> list[str]:
         """Add the inputs a part of `kind` takes and return their names."""
@@ -453,8 +538,8 @@ class EntryForm(forms.Form):
         the block of any other kind is folded until it is used.
         """
         entry_type = self._page.entry_type
-        parts = self._page.entry.parts if self._page.entry else ()
-        blocks = self._blocks["content"]
+        parts = self._stored_parts
+        blocks = self._plan.blocks["content"]
         for index, part in enumerate(parts):
             prefix = f"part_{index}_"
             names = self._part_block(prefix, part.kind)
@@ -472,7 +557,7 @@ class EntryForm(forms.Form):
                 label=_("Remove this part"), required=False
             )
             names = [*names, prefix + "order", prefix + "remove"]
-            blocks.append((_PART_LABELS[part.kind], "", names, ""))
+            blocks.append((_PART_LABELS[part.kind], None, names, None))
         held = {part.kind for part in parts}
         for kind in entry_type.allowed_parts:
             names = self._part_block(f"new_{kind}_", kind)
@@ -484,15 +569,15 @@ class EntryForm(forms.Form):
                 held=kind in held,
             )
             if tier and kind not in held:
-                blocks.append((_PART_LABELS[kind], tier, names, ""))
+                blocks.append((_PART_LABELS[kind], tier, names, None))
             else:
                 legend = _("Add: %(kind)s") % {"kind": _PART_LABELS[kind]}
-                blocks.append((legend, "", names, "closed"))
+                blocks.append((legend, None, names, Fold.CLOSED))
 
     def _add_links(self) -> None:
         """Add a removal switch per link of the entry and a select per role."""
         page = self._page
-        links = page.entry.relations if page.entry else ()
+        links = self._stored_links
         names = []
         for index, link in enumerate(links):
             names.append(f"unlink_{index}")
@@ -504,7 +589,9 @@ class EntryForm(forms.Form):
                 required=False,
             )
         if names:
-            self._blocks["connections"].append((_("Linked now"), "", names, ""))
+            self._plan.blocks["connections"].append(
+                (_("Linked now"), None, names, None)
+            )
         linked = {link.role for link in links}
         for role, targets in page.targets.items():
             wanted = LINK_NAMES + role
@@ -530,25 +617,14 @@ class EntryForm(forms.Form):
                 required=False,
                 widget=_select(),
             )
-            tier = self._want(
-                wanted,
-                self._role_label(role),
-                section="connections",
-                names=[name],
-                held=role in linked,
-            )
-            self._tiers[name] = tier
-            if tier:
-                self._lone["connections"].append(name)
-            else:
-                self._more["connections"].append(("", [name]))
+            self._put("connections", name, wanted=wanted, held=role in linked)
 
     def _role_label(self, role: str) -> _StrOrPromise:
         return _ROLE_LABELS.get(role) or self._page.roles.get(role, role)
 
     def _add_syndication(self) -> None:
         """Add a removal switch per syndication link and the inputs of a new one."""
-        links = self._page.entry.syndication if self._page.entry else ()
+        links = self._stored_syndication
         names = []
         for index, link in enumerate(links):
             names.append(f"syn_{index}_remove")
@@ -572,15 +648,14 @@ class EntryForm(forms.Form):
             widget=forms.URLInput(attrs={"class": "input"}),
         )
         legend = _("The same entry elsewhere")
-        self._more["publishing"].append((legend, [*names, "syn_platform", "syn_url"]))
+        self._plan.more["publishing"].append(
+            (legend, [*names, "syn_platform", "syn_url"])
+        )
 
-    def _misfit(self, name: str) -> bool:
-        """Tell whether the input holds a stored value that no longer fits."""
-        fit = self._page.fits.get(name.removeprefix(_META))
-        return bool(name.startswith(_META) and fit and fit.misfit)
-
-    def _rows(self, names: list[str]) -> tuple[_Row, ...]:
-        return tuple((self[name], self._tiers.get(name, "")) for name in names)
+    def _rows(self, names: list[str]) -> tuple[Row, ...]:
+        return tuple(
+            Row(field=self[name], tier=self._plan.tiers.get(name)) for name in names
+        )
 
     def sections(self) -> tuple[Section, ...]:
         """Return the sections that hold an input, in page order.
@@ -595,32 +670,47 @@ class EntryForm(forms.Form):
             keys.insert(0, "content")
         found: list[Section] = []
         for key in keys:
-            blocks: list[_Block] = []
-            if self._lone[key]:
-                blocks.append(("", "", self._rows(self._lone[key]), ""))
-            for legend, tier, names, folded in self._blocks[key]:
-                rows = self._rows(names)
-                used = any(field.value() or field.errors for field, _ in rows)
+            blocks: list[Block] = []
+            if self._plan.lone[key]:
                 blocks.append(
-                    (legend, tier, rows, "open" if folded and used else folded)
+                    Block(
+                        legend="",
+                        tier=None,
+                        rows=self._rows(self._plan.lone[key]),
+                        fold=None,
+                    )
+                )
+            for legend, tier, names, fold in self._plan.blocks[key]:
+                rows = self._rows(names)
+                used = any(row.field.value() or row.field.errors for row in rows)
+                blocks.append(
+                    Block(
+                        legend=legend,
+                        tier=tier,
+                        rows=rows,
+                        fold=Fold.OPEN if fold and used else fold,
+                    )
                 )
             more = tuple(
-                (legend, "", self._rows(names), "") for legend, names in self._more[key]
+                Block(legend=legend, tier=None, rows=self._rows(names), fold=None)
+                for legend, names in self._plan.more[key]
             )
-            hidden = [field for *_, rows, _ in more for field, _ in rows]
+            hidden = [row.field for block in more for row in block.rows]
             if blocks or more:
                 found.append(
-                    (
-                        key,
-                        _TITLES[key],
-                        _WHYS[key],
-                        tuple(blocks),
-                        more,
-                        ", ".join(
-                            str(legend or rows[0][0].label).lower()
-                            for legend, _, rows, _ in more
+                    Section(
+                        key=key,
+                        title=_TITLES[key],
+                        why=_WHYS[key],
+                        blocks=tuple(blocks),
+                        more=more,
+                        more_names=", ".join(
+                            str(block.legend or block.rows[0].field.label).lower()
+                            for block in more
                         ),
-                        any(f.errors or self._misfit(f.name) for f in hidden),
+                        more_open=any(
+                            f.errors or f.name in self._plan.misfits for f in hidden
+                        ),
                     )
                 )
         return tuple(found)
@@ -630,20 +720,23 @@ class EntryForm(forms.Form):
 
         The count is of the required things the form does not hold.
         """
-        found: dict[str, list[_Step]] = {_REQUIRED: [], _RECOMMENDED: []}
-        for tier, label, section, names, held in self._wanted:
+        found: dict[Tier, list[Step]] = {Tier.REQUIRED: [], Tier.RECOMMENDED: []}
+        for tier, label, section, names, held in self._plan.wanted:
             done = held or any(self[name].value() for name in names)
-            found[tier].append((label, section, done))
-        required = tuple(found[_REQUIRED])
-        missing = sum(not done for *_, done in required)
-        return required, tuple(found[_RECOMMENDED]), missing
+            found[tier].append(Step(label=label, section=section, done=done))
+        required = tuple(found[Tier.REQUIRED])
+        return Todo(
+            required=required,
+            recommended=tuple(found[Tier.RECOMMENDED]),
+            missing=sum(not step.done for step in required),
+        )
 
     def place_errors(self, errors: Mapping[str, list[Message | str]]) -> None:
         """Put each message of the content rules on the input it is about."""
         for key, messages in errors.items():
             name: str | None = key
-            if key.startswith(METADATA_ERRORS):
-                name = _META + key.removeprefix(METADATA_ERRORS)
+            if key.startswith(METADATA_NAMES):
+                name = _META + key.removeprefix(METADATA_NAMES)
             elif key == "syndication":
                 name = "syn_url"
             for message in messages:
@@ -658,7 +751,7 @@ class EntryForm(forms.Form):
     def _parts(self) -> list[PartData]:
         data = self.cleaned_data
         kept: list[tuple[int, PartData]] = []
-        parts = self._page.entry.parts if self._page.entry else ()
+        parts = self._stored_parts
         for index, part in enumerate(parts):
             prefix = f"part_{index}_"
             if data[prefix + "remove"]:
@@ -684,7 +777,7 @@ class EntryForm(forms.Form):
 
     def _relations(self) -> list[RelationData]:
         data = self.cleaned_data
-        links = self._page.entry.relations if self._page.entry else ()
+        links = self._stored_links
         relations: list[RelationData] = [
             {
                 "role": link.role,
@@ -708,7 +801,7 @@ class EntryForm(forms.Form):
 
     def _syndication(self) -> list[SyndicationData]:
         data = self.cleaned_data
-        links = self._page.entry.syndication if self._page.entry else ()
+        links = self._stored_syndication
         kept: list[SyndicationData] = [
             {"platform": link.platform, "url": link.url}
             for index, link in enumerate(links)

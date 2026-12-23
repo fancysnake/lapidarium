@@ -106,7 +106,7 @@ def fit_value(
     try:
         return MetadataFitDTO(value=_CLEANERS[field.kind](value, field))
     except (TypeError, ValueError) as exc:
-        return MetadataFitDTO(misfit=str(exc))
+        return MetadataFitDTO(misfit=str(exc), stored=value)
 
 
 def fit_metadata(
