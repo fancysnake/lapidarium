@@ -1,15 +1,47 @@
-{% if legend %}
+{% if folded %}
+  <details class="form-fold" {% if folded == "open" %}open{% endif %}>
+    <summary>{{ legend }}</summary>
+    <div class="form">
+{% elif legend %}
   <fieldset class="form">
-    <legend class="label">{{ legend }}</legend>
+    <legend class="label">
+      {{ legend }}
+      {% include "lapidarium/components/tier.html" %}
+    </legend>
 {% endif %}
-{% for field in fields %}
+{% for field, tier in rows %}
   {% if field.widget_type == "checkbox" %}
     <div class="form__field">
       <label>{{ field }} {{ field.label }}</label>
       {% include "lapidarium/components/form-errors.html" with errors=field.errors %}
     </div>
+  {% elif field.widget_type == "radioselect" %}
+    <fieldset class="form__field choice-field">
+      <legend class="label">
+        {{ field.label }}
+        {% include "lapidarium/components/tier.html" %}
+      </legend>
+      <div class="choices">
+        {% for radio in field %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+      </div>
+      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+      {% include "lapidarium/components/form-errors.html" with errors=field.errors %}
+    </fieldset>
   {% else %}
-    {% include "lapidarium/components/form-field.html" %}
+    <div class="form__field">
+      <label class="label" for="{{ field.id_for_label }}">
+        {{ field.label }}
+        {% include "lapidarium/components/tier.html" %}
+      </label>
+      {{ field }}
+      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+      {% include "lapidarium/components/form-errors.html" with errors=field.errors %}
+    </div>
   {% endif %}
 {% endfor %}
-{% if legend %}</fieldset>{% endif %}
+{% if folded %}
+    </div>
+  </details>
+{% elif legend %}
+  </fieldset>
+{% endif %}

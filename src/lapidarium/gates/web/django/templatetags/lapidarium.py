@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
     from django.template.context import Context
 
+    from lapidarium.gates.web.django.entry_form import EntryForm, Section, Todo
     from lapidarium.pacts.content import EntryDTO, EntryRefDTO
 
 register = template.Library()
@@ -30,6 +31,18 @@ register = template.Library()
 @register.simple_tag(takes_context=True)
 def entry_url(context: Context, entry: EntryDTO | EntryRefDTO) -> str:
     return entry_path(context["site"].types, type_key=entry.type_key, slug=entry.slug)
+
+
+@register.simple_tag
+def entry_sections(form: EntryForm) -> tuple[Section, ...]:
+    """Return the sections of an entry form; a view hands templates no such shape."""
+    return form.sections()
+
+
+@register.simple_tag
+def entry_todo(form: EntryForm) -> Todo:
+    """Return what an entry form still needs before its entry can be published."""
+    return form.todo()
 
 
 @register.simple_tag(takes_context=True)

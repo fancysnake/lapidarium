@@ -246,14 +246,14 @@ class SchemaService(SchemaServiceProtocol):
 
     @override
     def check_builtins(
-        self, role: TypeRole, values: Mapping[str, object]
+        self, role: TypeRole, values: Mapping[str, object], *, complete: bool = True
     ) -> dict[str, str]:
         errors: dict[str, str] = {}
         for key in BUILTIN_DEFAULTS:
             value = values.get(key)
             if key not in ROLE_BUILTINS[role] and value not in {*_BLANK, False}:
                 errors[key] = f"Not used by the {role} role."
-            elif key in ROLE_REQUIRED[role] and value in _BLANK:
+            elif complete and key in ROLE_REQUIRED[role] and value in _BLANK:
                 errors[key] = "This field is required."
         start, end = values.get("start_at"), values.get("end_at")
         if (
@@ -289,7 +289,11 @@ class SchemaService(SchemaServiceProtocol):
 
     @override
     def check_part_kinds(
-        self, entry_type: EntryTypeDTO, kinds: Sequence[PartKind]
+        self,
+        entry_type: EntryTypeDTO,
+        kinds: Sequence[PartKind],
+        *,
+        complete: bool = True,
     ) -> list[str]:
         errors = [
             f"{entry_type.label} does not allow {kind} parts."
@@ -299,7 +303,7 @@ class SchemaService(SchemaServiceProtocol):
         errors.extend(
             f"{entry_type.label} needs at least one {kind} part."
             for kind in entry_type.required_parts
-            if kind not in kinds
+            if complete and kind not in kinds
         )
         return errors
 

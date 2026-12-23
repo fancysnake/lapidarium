@@ -108,7 +108,6 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
         entry_type=page.entry_type,
         entry=page.entry,
         form=form,
-        advanced_open=form.advanced_open,
         saved=not form.is_bound and "saved" in request.GET,
     )
 

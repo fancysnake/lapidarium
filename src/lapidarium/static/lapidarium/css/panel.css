@@ -479,3 +479,125 @@ body { line-height: 1.45; }
   &[role="alert"] { border: 2px solid #8a4b0f; }
   & .section-title { margin-bottom: var(--space-3); }
 }
+
+/* --- Entry form: sections in the order a visitor meets the entry --- */
+.entry-head { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.entry-head .panel-lead { margin: 0; }
+.entry-layout { display: flex; flex-wrap: wrap; gap: var(--space-7); align-items: flex-start; }
+.entry-layout__form { flex: 2 1 34rem; min-width: 0; }
+.entry-layout__side { flex: 1 1 17rem; max-width: 24rem; min-width: 0; }
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  scroll-margin-top: var(--space-4);
+
+  & .form__field > input,
+  & .form__field > select,
+  & .form__field > textarea { width: 100%; }
+  & .form { max-width: none; }
+  /* A block inside a section is a step in, so it takes the page colour. */
+  & fieldset.form,
+  & .form-fold { background: var(--color-bg); }
+}
+.form-section__title { margin: 0; font: 650 var(--text-h2)/1.2 var(--font-display); }
+.form-section__why { margin: calc(-1 * var(--space-3)) 0 0; color: var(--color-text-muted); }
+
+/* How much an input matters: the type's colour says "must", its tint "worth it". */
+.tier {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--type-tint);
+  color: var(--type-color);
+  font: 650 0.75rem/1.5 var(--font-display);
+  vertical-align: 1px;
+}
+.tier--required { background: var(--type-color); color: var(--color-surface); }
+
+/* The rare inputs of a section; the summary names them. */
+.panel-form .more {
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-soft);
+  border-radius: 0;
+  background: none;
+
+  & summary { display: block; padding-block: 10px; color: var(--color-link); }
+  & summary span { color: var(--color-text-muted); font-weight: 400; }
+}
+
+/* A choice of a few: every option is on the page. */
+.panel-form .choice-field {
+  padding: 0;
+  border: 0;
+  background: none;
+
+  & legend { margin-bottom: var(--space-1); padding: 0; font: 600 var(--text-label)/1.45 var(--font-body); }
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  & label {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-control);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  & label:has(input:checked) { border-color: var(--type-color); background: var(--type-tint); color: var(--type-color); font-weight: 600; }
+  & input { width: 18px; height: 18px; margin: 0; accent-color: var(--type-color); }
+}
+
+.side-box {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--type-color);
+}
+.side-box__title { margin: 0; color: var(--color-text); font: 650 1.125rem/1.2 var(--font-display); }
+.side-box__note { margin: 0; color: var(--color-text-muted); font-size: 0.875rem; }
+.todo {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & a { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--color-text); text-decoration: none; }
+  & a:hover span { text-decoration: underline; }
+  & svg { flex: 0 0 20px; width: 20px; height: 20px; color: var(--type-color); }
+  & .is-done { color: var(--color-text-muted); }
+  & .is-missing { font-weight: 600; }
+}
+.todo__group { margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: 0.8125rem; font-weight: 600; }
+
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+
+  & p { flex: 1 1 14rem; margin: 0; color: var(--color-text-muted); }
+}

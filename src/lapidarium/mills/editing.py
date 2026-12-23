@@ -1,26 +1,29 @@
 """The entries as the content panel lists and edits them, drafts among them."""
 
 from collections import defaultdict
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, override
 
 from lapidarium.mills.catalogue import page_of
 from lapidarium.mills.metadata import fit_metadata, validate_metadata
-from lapidarium.mills.schema import label_key, missing_relation_fields, slug_errors
+from lapidarium.mills.schema import label_key, slug_errors
 from lapidarium.pacts.content import (
-    BUILTIN_DEFAULTS,
     CONTAINER_ROLES,
     LONG_LENGTH,
+    ROLE_BUILTINS,
+    ROLE_REQUIRED,
     EntryRefDTO,
     EntryStatus,
     FieldKind,
     MetadataValidationError,
     NotFoundError,
+    PartKind,
     RelationEndDTO,
     RelationRole,
-    unused_builtins,
 )
 from lapidarium.pacts.editing import (
+    LINK_NAMES,
     METADATA_ERRORS,
+    PART_NAMES,
     DeskDTO,
     EntryEditData,
     EntryFormDTO,
@@ -35,7 +38,13 @@ from lapidarium.pacts.services import (
     EntryEditorServiceProtocol,
     SchemaServiceProtocol,
 )
-from lapidarium.specs import DESK_RECENT, PANEL_PAGE_SIZE, gettext_noop
+from lapidarium.specs import (
+    DESK_RECENT,
+    PANEL_PAGE_SIZE,
+    ROLE_RECOMMENDED,
+    TAG_FILTER,
+    gettext_noop,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -150,12 +159,46 @@ def _linked_from_published(
     )
 
 
+def _tiers(
+    entry_type: EntryTypeDTO, *, has_containers: bool
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Return what a published entry of the type must hold, and what is worth giving.
+
+    Worth giving: what a card shows, a list filters or sorts by, and what
+    files the entry on another page.
+    """
+    role = entry_type.role
+    required = {"title", "summary", *ROLE_REQUIRED[role]}
+    required |= {PART_NAMES + kind for kind in entry_type.required_parts}
+    recommended = set(ROLE_RECOMMENDED[role])
+    for field in entry_type.fields:
+        if field.kind == FieldKind.RELATION:
+            name = LINK_NAMES + field.key
+            (required if field.required else recommended).add(name)
+        elif field.required and field.kind.can_be_missing:
+            required.add(METADATA_ERRORS + field.key)
+        elif field.show_on_card or field.key in entry_type.list_filters:
+            recommended.add(METADATA_ERRORS + field.key)
+    # A type that requires an image shows that image where others show a cover.
+    if PartKind.IMAGE not in entry_type.required_parts:
+        recommended.add("cover")
+    if TAG_FILTER in entry_type.list_filters:
+        recommended.add("tags")
+    if role not in CONTAINER_ROLES and has_containers:
+        recommended.add(LINK_NAMES + RelationRole.PART_OF)
+    return frozenset(required), frozenset(recommended)
+
+
 def _clean_metadata(
     entry_type: EntryTypeDTO, data: EntryEditData, *, errors: _Errors
 ) -> Metadata:
     """Return the metadata cleaned; blank, with its errors noted, when it is wrong."""
     try:
-        return validate_metadata(entry_type, data["metadata"])
+        return validate_metadata(
+            entry_type,
+            data["metadata"],
+            complete=data["status"] == EntryStatus.PUBLISHED,
+        )
     except MetadataValidationError as exc:
         for key, message in exc.errors.items():
             errors[METADATA_ERRORS + key].append(message)
@@ -164,8 +207,15 @@ def _clean_metadata(
 
 def _used_builtins(data: EntryEditData, role: TypeRole) -> BuiltinValues:
     """Return the role-dependent built-ins, those the role does not use left empty."""
-    values = {k: v for k, v in data.items() if k in BUILTIN_DEFAULTS}
-    return cast("BuiltinValues", {**values, **unused_builtins(role)})
+    used = ROLE_BUILTINS[role]
+    return {
+        "date": data["date"] if "date" in used else None,
+        "start_at": data["start_at"] if "start_at" in used else None,
+        "end_at": data["end_at"] if "end_at" in used else None,
+        "location": data["location"] if "location" in used else "",
+        "is_online": data["is_online"] if "is_online" in used else False,
+        "outcome": data["outcome"] if "outcome" in used else "",
+    }
 
 
 def _title(entry: EntryDTO) -> str:
@@ -233,17 +283,18 @@ class EntryEditorService(EntryEditorServiceProtocol):
             key: [e for e in others if e.type_key == target]
             for key, target in fields.items()
         }
+        required, recommended = _tiers(
+            entry_type, has_containers=bool(targets[RelationRole.PART_OF])
+        )
         entry = entries[type_key, slug] if slug else None
-        linked = {r.role for r in entry.relations} if entry else set()
         return EntryFormDTO(
             entry_type=entry_type,
             entry=entry,
             assets=tuple(self._assets.list_all()),
             fits=fit_metadata(entry_type, entry.metadata if entry else {}),
             roles=self._schema.relation_roles(entry_type),
-            required_roles=frozenset(
-                f.key for f in missing_relation_fields(entry_type, linked)
-            ),
+            required=required,
+            recommended=recommended,
             targets={
                 role: tuple(_ref(e) for e in sorted(found, key=_title))
                 for role, found in targets.items()
@@ -261,11 +312,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
             taken={s for t, s in entries if t == type_key and s != slug},
             errors=errors,
         )
-        builtins = _used_builtins(data, entry_type.role)
-        for key, message in self._schema.check_builtins(
-            entry_type.role, builtins
-        ).items():
-            errors[key].append(message)
+        builtins = self._check_values(data, entry_type.role, errors=errors)
         metadata = _clean_metadata(entry_type, data, errors=errors)
         if any(not link["platform"] or not link["url"] for link in data["syndication"]):
             errors["syndication"].append(
@@ -320,6 +367,22 @@ class EntryEditorService(EntryEditorServiceProtocol):
             self._entries.set_relations(type_key, new_slug, relations=relations)
         return new_slug
 
+    def _check_values(
+        self, data: EntryEditData, role: TypeRole, *, errors: _Errors
+    ) -> BuiltinValues:
+        """Check the summary and the built-ins of the role; return the built-ins."""
+        complete = data["status"] == EntryStatus.PUBLISHED
+        if complete and not data["summary"].strip():
+            errors["summary"].append(
+                Message(gettext_noop("A published entry needs a summary."))
+            )
+        builtins = _used_builtins(data, role)
+        for key, message in self._schema.check_builtins(
+            role, builtins, complete=complete
+        ).items():
+            errors[key].append(message)
+        return builtins
+
     @staticmethod
     def _slug(
         data: EntryEditData, slug: str, *, taken: set[str], errors: _Errors
@@ -364,7 +427,11 @@ class EntryEditorService(EntryEditorServiceProtocol):
             alt = alts[part["asset"]] if part["asset"] else None
             errors["parts"].extend(self._schema.check_part(part, alt))
         kinds = [part["kind"] for part in data["parts"]]
-        errors["parts"].extend(self._schema.check_part_kinds(entry_type, kinds))
+        errors["parts"].extend(
+            self._schema.check_part_kinds(
+                entry_type, kinds, complete=data["status"] == EntryStatus.PUBLISHED
+            )
+        )
 
     def _link_errors(
         self,
@@ -407,6 +474,8 @@ class EntryEditorService(EntryEditorServiceProtocol):
                         ),
                     )
                 )
+        if source.status == EntryStatus.DRAFT:
+            return found
         roles = [relation["role"] for relation in relations]
         return found + self._schema.check_relation_roles(source.entry_type, roles)
 

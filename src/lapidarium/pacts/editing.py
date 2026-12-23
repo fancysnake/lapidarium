@@ -22,6 +22,10 @@ if TYPE_CHECKING:
 
 # Prefix of the error key of a metadata field: `metadata.<field key>`.
 METADATA_ERRORS = "metadata."
+# Prefixes of what an entry can hold besides its values: `parts.<kind>` is a
+# part of the kind, `relations.<role>` a link in the role.
+PART_NAMES = "parts."
+LINK_NAMES = "relations."
 
 
 class EntryEditData(EntryContentData):
@@ -29,6 +33,7 @@ class EntryEditData(EntryContentData):
 
     A blank `slug` keeps the slug the entry has, or makes one from the title
     for a new entry. `metadata` holds raw values, one per field of the type.
+    A draft may lack what its type requires; a published entry may not.
     """
 
     metadata: dict[str, MetadataInput]
@@ -54,8 +59,12 @@ class EntryFormDTO(BaseModel):
 
     `entry` is `None` for a new entry. `fits` holds how its stored metadata
     fits the type's fields now. `roles` labels each role a link of the type can
-    take, `required_roles` names those the entry still needs a link for, and
-    `targets` lists the entries each role can link to.
+    take and `targets` lists the entries each role can link to.
+
+    `required` names what a published entry of the type must hold, and
+    `recommended` what a list, a card or another page uses when it is there.
+    A name is a key of `EntryEditData`, `metadata.<field key>`,
+    `parts.<kind>` or `relations.<role>`.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -65,7 +74,8 @@ class EntryFormDTO(BaseModel):
     assets: tuple[MediaAssetDTO, ...]
     fits: dict[str, MetadataFitDTO]
     roles: dict[str, str]
-    required_roles: frozenset[str]
+    required: frozenset[str]
+    recommended: frozenset[str]
     targets: dict[str, tuple[EntryRefDTO, ...]]
 
 

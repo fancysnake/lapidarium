@@ -9,8 +9,11 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - The panel has its own entry form, which adds, changes and deletes entries.
-  It shows only what the entry must have: the title, the summary and what its
-  type requires. Everything else sits under **Advanced**.
+  Its sections follow the order a visitor meets the entry. Each input is
+  marked required, recommended or left unmarked; rare inputs sit under
+  **More options**. A box beside the form lists what the entry still needs.
+- A draft saves with only a title. Publishing applies every rule of the type.
+  An import of content files accepts an incomplete draft too.
 
 ### Changed
 

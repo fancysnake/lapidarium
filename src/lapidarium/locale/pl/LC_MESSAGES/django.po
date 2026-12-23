@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 15:43+0100\n"
+"POT-Creation-Date: 2026-12-23 11:20+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: Polish\n"
@@ -48,8 +48,59 @@ msgstr "Zakończony"
 msgid "Abandoned"
 msgstr "Porzucony"
 
+msgid "The basics"
+msgstr "Podstawy"
+
+msgid "When"
+msgstr "Kiedy"
+
+msgid "Content"
+msgstr "Treści"
+
+msgid "Details"
+msgstr "Szczegóły"
+
+msgid "On lists and cards"
+msgstr "Na listach i kartach"
+
+msgid "Connections"
+msgstr "Powiązania"
+
+msgid "Publishing"
+msgstr "Publikacja"
+
+msgid "What it is called, and what it is in one sentence."
+msgstr "Jak się nazywa i czym jest, w jednym zdaniu."
+
+msgid "The dates place the entry in the calendar or on the timeline."
+msgstr "Daty umieszczają wpis w kalendarzu albo na osi czasu."
+
+msgid "What a visitor reads, watches and hears, in this order."
+msgstr "To, co odwiedzający czyta, ogląda i słyszy, w tej kolejności."
+
+msgid "The facts of the type. Cards and list filters use them."
+msgstr "Fakty właściwe dla tego rodzaju. Korzystają z nich karty i filtry list."
+
+msgid "What makes the entry easy to spot and to find."
+msgstr "To, dzięki czemu wpis łatwo zauważyć i znaleźć."
+
+msgid "Where the entry belongs, and what it goes with."
+msgstr "Do czego wpis należy i z czym się łączy."
+
+msgid "The address of the entry and the switches you rarely touch."
+msgstr "Adres wpisu i przełączniki, których rzadko dotykasz."
+
+msgid "Not set"
+msgstr "Nie ustawiono"
+
+msgid "Outcome"
+msgstr "Wynik"
+
 msgid "Date"
 msgstr "Data"
+
+msgid "Sorts the list of the type."
+msgstr "Według niej sortuje się lista tego rodzaju."
 
 msgid "Starts"
 msgstr "Początek"
@@ -57,18 +108,19 @@ msgstr "Początek"
 msgid "Ends"
 msgstr "Koniec"
 
-msgid "Location"
+msgid "Place"
 msgstr "Miejsce"
 
-msgid "Online"
-msgstr "Online"
-
-msgid "Outcome"
-msgstr "Wynik"
+msgid "It happens online"
+msgstr "Odbywa się online"
 
 #, python-format
 msgid "The stored value “%(stored)s” no longer fits: %(reason)s"
 msgstr "Zapisana wartość „%(stored)s” już nie pasuje: %(reason)s"
+
+#, python-format
+msgid "A tag may have at most %(limit)d characters."
+msgstr "Tag może mieć najwyżej %(limit)d znaków."
 
 msgid "Title"
 msgstr "Tytuł"
@@ -78,9 +130,6 @@ msgstr "Streszczenie"
 
 msgid "One sentence for cards and link previews."
 msgstr "Jedno zdanie na karty i podglądy linków."
-
-msgid "Published on the site"
-msgstr "Opublikowany na stronie"
 
 msgid "Address"
 msgstr "Adres"
@@ -103,20 +152,26 @@ msgstr "Główna strona gdzie indziej, np. itch.io lub GitHub."
 msgid "License"
 msgstr "Licencja"
 
-msgid "Featured"
-msgstr "Wyróżniony"
+msgid "Featured: the home page may pick it"
+msgstr "Wyróżniony: strona główna może go wybrać"
 
-msgid "Hide from “What's new”"
-msgstr "Ukryj w „Co nowego”"
+msgid "Keep it out of “What's new”"
+msgstr "Nie pokazuj w „Co nowego”"
 
 msgid "Cover"
 msgstr "Okładka"
+
+msgid "The picture on the card and on link previews."
+msgstr "Obrazek na karcie i w podglądach linków."
 
 msgid "Markdown."
 msgstr "Markdown."
 
 msgid "Address (URL)"
 msgstr "Adres (URL)"
+
+msgid "Upload new files on the Media page first."
+msgstr "Nowe pliki najpierw wgraj na stronie Media."
 
 msgid "Caption"
 msgstr "Podpis"
@@ -135,12 +190,12 @@ msgstr "Dodaj: %(kind)s"
 msgid "Remove the link “%(role)s: %(title)s”"
 msgstr "Usuń powiązanie „%(role)s: %(title)s”"
 
+msgid "Linked now"
+msgstr "Obecne powiązania"
+
 #, python-format
 msgid "%(title)s (draft)"
 msgstr "%(title)s (szkic)"
-
-msgid "Links to other entries"
-msgstr "Powiązania z innymi wpisami"
 
 #, python-format
 msgid "Remove “%(platform)s: %(url)s”"
@@ -154,10 +209,6 @@ msgstr "Adres na platformie"
 
 msgid "The same entry elsewhere"
 msgstr "Ten sam wpis gdzie indziej"
-
-#, python-format
-msgid "A tag may have at most %(limit)d characters."
-msgstr "Tag może mieć najwyżej %(limit)d znaków."
 
 msgid "Your e-mail"
 msgstr "Twój e-mail"
@@ -326,6 +377,7 @@ msgstr "adres"
 msgid "Dark-scheme colour"
 msgstr "Kolor w trybie ciemnym"
 
+#, python-brace-format
 msgid "Stored “{}” no longer fits: {}"
 msgstr "Zapisana wartość „{}” już nie pasuje: {}"
 
@@ -353,9 +405,6 @@ msgstr "Dodaj wpis"
 
 msgid "When and where"
 msgstr "Kiedy i gdzie"
-
-msgid "Details"
-msgstr "Szczegóły"
 
 msgid "Presentation"
 msgstr "Prezentacja"
@@ -713,9 +762,6 @@ msgstr "pozycja z zewnątrz"
 msgid "external items"
 msgstr "pozycje z zewnątrz"
 
-msgid "Content"
-msgstr "Treści"
-
 msgid "All entries"
 msgstr "Wszystkie wpisy"
 
@@ -757,6 +803,9 @@ msgstr "Podgląd motywu"
 
 msgid "Slug"
 msgstr "Slug"
+
+msgid "A published entry needs a summary."
+msgstr "Opublikowany wpis musi mieć podsumowanie."
 
 msgid "Give both the platform and the address, or neither."
 msgstr "Podaj platformę i adres albo żadne z nich."
@@ -1089,6 +1138,15 @@ msgstr "Starsze"
 msgid "Take a look"
 msgstr "Zobacz"
 
+msgid "recommended"
+msgstr "zalecane"
+
+msgid "given"
+msgstr "podane"
+
+msgid "missing"
+msgstr "brakuje"
+
 msgid "What you will get"
 msgstr "Co otrzymasz"
 
@@ -1373,8 +1431,8 @@ msgstr "Nowy wpis"
 msgid "New: %(label)s"
 msgstr "Nowy wpis: %(label)s"
 
-msgid "Fill in what is shown. Everything else is optional and sits under Advanced."
-msgstr "Wypełnij to, co widać. Cała reszta jest opcjonalna i czeka pod „Zaawansowane”."
+msgid "Give what is marked required to publish. A draft saves with only a title."
+msgstr "Aby opublikować, podaj to, co oznaczone jako wymagane. Szkic zapisze się z samym tytułem."
 
 #, python-format
 msgid "Back to %(label)s"
@@ -1388,6 +1446,49 @@ msgstr "Zobacz go na stronie"
 
 msgid "It is a draft: visitors do not see it yet."
 msgstr "To szkic: odwiedzający jeszcze go nie widzą."
+
+msgid "More options"
+msgstr "Więcej opcji"
+
+#, python-format
+msgid "%(counter)s required thing is missing. You can save a draft now and publish later."
+msgid_plural "%(counter)s required things are missing. You can save a draft now and publish later."
+msgstr[0] "Brakuje %(counter)s wymaganej rzeczy. Możesz teraz zapisać szkic i opublikować później."
+msgstr[1] "Brakuje %(counter)s wymaganych rzeczy. Możesz teraz zapisać szkic i opublikować później."
+msgstr[2] "Brakuje %(counter)s wymaganych rzeczy. Możesz teraz zapisać szkic i opublikować później."
+msgstr[3] "Brakuje %(counter)s wymaganych rzeczy. Możesz teraz zapisać szkic i opublikować później."
+
+msgid "Everything required is here."
+msgstr "Wszystko, co wymagane, już jest."
+
+msgid "Unpublish: back to a draft"
+msgstr "Cofnij publikację: z powrotem do szkicu"
+
+msgid "Save as draft"
+msgstr "Zapisz jako szkic"
+
+msgid "What the entry still needs"
+msgstr "Czego wpisowi jeszcze brakuje"
+
+#, python-format
+msgid "%(counter)s thing left before you can publish"
+msgid_plural "%(counter)s things left before you can publish"
+msgstr[0] "Do publikacji brakuje %(counter)s rzeczy"
+msgstr[1] "Do publikacji brakuje %(counter)s rzeczy"
+msgstr[2] "Do publikacji brakuje %(counter)s rzeczy"
+msgstr[3] "Do publikacji brakuje %(counter)s rzeczy"
+
+msgid "Ready to publish"
+msgstr "Gotowe do publikacji"
+
+msgid "Required"
+msgstr "Wymagane"
+
+msgid "Worth adding"
+msgstr "Warto dodać"
+
+msgid "The list updates when you save."
+msgstr "Lista odświeża się po zapisaniu."
 
 msgid "Delete this entry"
 msgstr "Usuń ten wpis"
@@ -1673,6 +1774,24 @@ msgstr "ładuje się po kliknięciu"
 
 msgid "Play the video"
 msgstr "Odtwórz nagranie"
+
+#~ msgid "Location"
+#~ msgstr "Miejsce"
+
+#~ msgid "Online"
+#~ msgstr "Online"
+
+#~ msgid "Published on the site"
+#~ msgstr "Opublikowany na stronie"
+
+#~ msgid "Featured"
+#~ msgstr "Wyróżniony"
+
+#~ msgid "Links to other entries"
+#~ msgstr "Powiązania z innymi wpisami"
+
+#~ msgid "Fill in what is shown. Everything else is optional and sits under Advanced."
+#~ msgstr "Wypełnij to, co widać. Cała reszta jest opcjonalna i czeka pod „Zaawansowane”."
 
 #~ msgid "Pick a purpose to create a type, or a type to change it."
 #~ msgstr "Wybierz cel, aby utworzyć rodzaj, albo rodzaj, aby go zmienić."

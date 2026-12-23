@@ -75,16 +75,27 @@ class MetadataServiceProtocol(Protocol):
 
 class SchemaServiceProtocol(Protocol):
     def check_builtins(
-        self, role: TypeRole, values: Mapping[str, object]
+        self, role: TypeRole, values: Mapping[str, object], *, complete: bool = True
     ) -> dict[str, str]:
-        """Per-column errors for built-ins the role requires or does not use."""
+        """Per-column errors for built-ins the role requires or does not use.
+
+        With `complete` off, as for a draft, a required built-in may be blank.
+        """
 
     def check_part(self, part: PartData, asset_alt: str | None) -> list[str]:
         """Errors for one part; `asset_alt` is `None` when no asset is attached."""
 
     def check_part_kinds(
-        self, entry_type: EntryTypeDTO, kinds: Sequence[PartKind]
-    ) -> list[str]: ...
+        self,
+        entry_type: EntryTypeDTO,
+        kinds: Sequence[PartKind],
+        *,
+        complete: bool = True,
+    ) -> list[str]:
+        """Errors for kinds the type does not allow, or requires and lacks.
+
+        With `complete` off, as for a draft, a required kind may be absent.
+        """
 
     def relation_roles(self, entry_type: EntryTypeDTO) -> dict[str, str]:
         """Roles the type's links can take, each with its label."""

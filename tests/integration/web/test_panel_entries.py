@@ -35,10 +35,36 @@ def staff_fixture(site):
     return site
 
 
-def _exposed(response):
-    """Return the names of the inputs the page shows outside Advanced."""
-    form = response.text.split('<form class="form panel-form" method="post">')[1]
-    return re.findall(r' name="([a-z_0-9]+)"', form.split("<details")[0])
+def _shown(response):
+    """Return the inputs each section shows outside "More options" and folds."""
+    return {
+        key: [
+            field.name
+            for _, _, rows, folded in blocks
+            if not folded
+            for field, _ in rows
+        ]
+        for key, _, _, blocks, *_ in response.context["form"].sections()
+    }
+
+
+def _more(response):
+    """Return the inputs under "More options" and whether it is open, by section."""
+    return {
+        key: ([field.name for *_, rows, _ in more for field, _ in rows], is_open)
+        for key, *_, more, _, is_open in response.context["form"].sections()
+        if more
+    }
+
+
+def _todo(response):
+    """Return the labels of what is required and recommended, and what is missing."""
+    required, recommended, missing = response.context["form"].todo()
+    return (
+        [str(label) for label, _, done in required if not done],
+        [str(label) for label, *_ in recommended],
+        missing,
+    )
 
 
 def _posted(response, **changes):
@@ -100,7 +126,8 @@ def test_saving_an_entry_deleted_meanwhile_is_not_found(staff, monkeypatch):
 def test_the_saved_notice_shows_on_a_page_but_not_on_a_failed_post(staff):
     shown = staff.get("/panel/entries/session/bal-w-zamku/?saved=1")
     failed = staff.post(
-        "/panel/types/session/add/?saved=1", {"title": "Pusta", "summary": "Nic."}
+        "/panel/types/session/add/?saved=1",
+        {"title": "Pusta", "summary": "Nic.", "status": "published"},
     )
 
     assert shown.context["saved"] is True
@@ -108,39 +135,103 @@ def test_the_saved_notice_shows_on_a_page_but_not_on_a_failed_post(staff):
     assert "The entry is saved." not in failed.text
 
 
-def test_a_new_entry_shows_only_what_its_type_requires(staff):
+def test_a_new_entry_shows_what_its_type_requires_and_recommends(staff):
     session = staff.get("/panel/types/session/add/")
-    event = staff.get("/panel/types/event/add/")
 
     assert session.status_code == HTTPStatus.OK
     assert session.context["entry"] is None
     assert session.context["entry_type"].key == "session"
     assert session.context["saved"] is False
-    assert _exposed(session) == [
-        "csrfmiddlewaretoken",
-        "title",
-        "summary",
-        "new_text_text",
-        "published",
-    ]
-    assert _exposed(event) == [
-        "csrfmiddlewaretoken",
-        "title",
-        "summary",
-        "start_at",
-        "meta_role",
-        "published",
-    ]
-    hidden = [
-        field.name for _, fields in session.context["form"].advanced for field in fields
-    ]
-    assert hidden[:5] == ["slug", "date", "meta_system", "meta_format", "meta_players"]
-    assert {"new_video_url", "link_related", "syn_platform"} <= set(hidden)
-    assert session.context["advanced_open"] is False
-    assert "<details >" in session.text
-    assert "<summary>Advanced</summary>" in session.text
+    assert _shown(session) == {
+        "basics": ["title", "summary"],
+        "content": ["new_text_text"],
+        "details": ["date", "meta_system", "meta_format"],
+        "lists": ["cover", "tags"],
+        "connections": ["link_part_of"],
+        "publishing": [],
+    }
+    assert _more(session) == {
+        "details": (["meta_players"], False),
+        "connections": (["link_related"], False),
+        "publishing": (
+            [
+                "slug",
+                "featured",
+                "hide_from_whats_new",
+                "external_url",
+                "license",
+                "syn_platform",
+                "syn_url",
+            ],
+            False,
+        ),
+    }
+    assert _todo(session) == (
+        ["Title", "Summary", "Text"],
+        ["Date", "System", "Format", "Cover", "Tags", "Part of"],
+        3,
+    )
+    assert "3 things left before you can publish" in session.text
+    assert '<span class="tier tier--required">required</span>' in session.text
+    assert '<details class="more" >' in session.text
+    assert "<span>gracze</span>" in session.text
+    assert '<details class="form-fold" >' in session.text
+    assert "<summary>Add: Video</summary>" in session.text
+    assert 'name="status" value="published">Publish</button>' in session.text
     assert "Delete this entry" not in session.text
     assert 'aria-current="true">All entries</a>' in session.text
+
+
+def test_a_few_choices_show_as_buttons_and_a_calendar_entry_opens_on_its_date(staff):
+    event = staff.get("/panel/types/event/add/")
+
+    assert _shown(event)["when"] == ["start_at", "end_at", "location", "is_online"]
+    assert _shown(event)["details"] == ["meta_role"]
+    assert list(_shown(event))[:3] == ["basics", "when", "content"]
+    assert 'type="radio" name="meta_role" value="gm"' in event.text
+    assert _todo(event)[0] == ["Title", "Summary", "Starts", "Rola"]
+
+
+def test_a_type_without_a_detail_page_opens_on_its_content(staff):
+    meme = staff.get("/panel/types/meme/add/")
+
+    assert list(_shown(meme))[:2] == ["content", "basics"]
+    assert "cover" in _more(meme)["lists"][0]
+
+
+def test_a_published_entry_saves_or_returns_to_a_draft(staff):
+    page = staff.get("/panel/entries/session/bal-w-zamku/")
+
+    assert 'name="status" value="published">Save</button>' in page.text
+    assert "Unpublish: back to a draft" in page.text
+    assert _todo(page)[2] == 0
+    assert "Ready to publish" in page.text
+
+
+def test_a_draft_is_saved_with_only_a_title(staff):
+    response = staff.post(
+        "/panel/types/event/add/", {"title": "Kiedyś", "status": "draft"}
+    )
+
+    assert response["Location"] == "/panel/entries/event/kiedys/?saved=1"
+    entry = Entry.objects.get(type__key="event", slug="kiedys")
+    assert (entry.status, entry.summary, entry.start_at) == ("draft", "", None)
+    saved = staff.get(response["Location"])
+    assert _todo(saved)[0] == ["Summary", "Starts", "Rola"]
+    assert "3 required things are missing." in saved.text
+
+
+def test_publishing_reports_everything_the_type_requires(staff):
+    response = staff.post(
+        "/panel/types/event/add/", {"title": "Kiedyś", "status": "published"}
+    )
+
+    assert response.context["form"].errors == {
+        "summary": ["A published entry needs a summary."],
+        "start_at": ["This field is required."],
+        "meta_role": ["This field is required."],
+    }
+    assert not Entry.objects.filter(title="Kiedyś").exists()
 
 
 def test_a_new_entry_is_saved_as_a_draft_under_a_slug_from_its_title(staff):
@@ -234,18 +325,19 @@ def test_missing_required_values_are_reported_and_nothing_is_saved(staff):
     count = Entry.objects.count()
 
     response = staff.post(
-        "/panel/types/session/add/", {"title": "Pusta", "summary": "Nic."}
+        "/panel/types/session/add/",
+        {"title": "Pusta", "summary": "Nic.", "status": "published"},
     )
 
     assert response.status_code == HTTPStatus.OK
     assert response.context["form"].non_field_errors() == [
         "Sesja needs at least one text part."
     ]
-    assert "<details open>" in response.text
+    assert '<div class="notice" role="alert">' in response.text
     assert Entry.objects.count() == count
 
 
-def test_an_error_on_an_advanced_input_opens_advanced(staff):
+def test_an_error_under_more_options_opens_them(staff):
     response = staff.post(
         "/panel/types/session/add/",
         {
@@ -259,8 +351,9 @@ def test_an_error_on_an_advanced_input_opens_advanced(staff):
     assert response.context["form"].errors == {
         "slug": ["Another entry of this type uses this address."]
     }
-    assert response.context["advanced_open"] is True
-    assert "<details open>" in response.text
+    assert _more(response)["publishing"][1] is True
+    assert _more(response)["details"][1] is False
+    assert '<details class="more" open>' in response.text
 
 
 def test_the_editor_reports_its_errors_in_the_language_of_the_panel(staff):
@@ -289,7 +382,7 @@ def test_an_entry_opens_on_what_it_holds(staff):
     form = response.context["form"]
     assert form["title"].value() == entry.title
     assert form["slug"].value() == "bal-w-zamku"
-    assert form["published"].value() is True
+    assert form["status"].value() == "published"
     assert form["meta_system"].value() == entry.metadata["system"]
     assert form["part_0_text"].value() == entry.parts[0].text
     assert "Delete this entry" in response.text
@@ -415,7 +508,7 @@ def test_a_calendar_entry_takes_its_start_and_its_required_field(staff):
             "summary": "Gramy.",
             "start_at": "2027-03-01T10:00",
             "meta_role": "gm",
-            "published": "on",
+            "status": "published",
         },
     )
 
@@ -497,14 +590,8 @@ def gigs_fixture(browser):
 def test_a_site_without_entries_offers_no_links_but_the_required_one(gigs):
     response = gigs.get("/panel/types/gig/add/")
 
-    assert _exposed(response) == [
-        "csrfmiddlewaretoken",
-        "title",
-        "summary",
-        "start_at",
-        "link_band",
-        "published",
-    ]
+    assert _shown(response)["connections"] == ["link_band"]
+    assert _todo(response)[0] == ["Title", "Summary", "Starts", "Band"]
     names = [field.name for field in response.context["form"]]
     assert "link_support" not in names
     assert "link_related" not in names
@@ -512,7 +599,7 @@ def test_a_site_without_entries_offers_no_links_but_the_required_one(gigs):
 
     alone = gigs.get("/panel/types/band/add/")
 
-    assert "Links to other entries" not in alone.text
+    assert "connections" not in _shown(alone)
 
 
 def test_the_rules_of_the_content_land_on_the_input_they_are_about(gigs):
@@ -528,7 +615,7 @@ def test_the_rules_of_the_content_land_on_the_input_they_are_about(gigs):
             "end_at": "2027-03-01T20:00",
             "meta_clip": "https://example.com/clip",
             "link_band": "band/moose",
-            "published": "on",
+            "status": "published",
         },
     )
 
@@ -536,7 +623,7 @@ def test_the_rules_of_the_content_land_on_the_input_they_are_about(gigs):
     assert errors["end_at"] == ["Ends before it starts."]
     assert len(errors["meta_clip"]) == 1
     assert errors["__all__"] == ["Moose: A published entry cannot link to a draft."]
-    assert response.context["advanced_open"] is True
+    assert _more(response)["details"][1] is True
 
 
 def test_an_entry_opens_on_stored_dates_and_drops_a_syndication_link(gigs):
@@ -574,7 +661,7 @@ def test_an_entry_opens_on_stored_dates_and_drops_a_syndication_link(gigs):
     }
 
 
-def test_a_stored_value_that_no_longer_fits_is_shown_and_opens_advanced(gigs):
+def test_a_stored_value_that_no_longer_fits_is_shown_and_opens_more_options(gigs):
     Entry.objects.create(
         type=EntryType.objects.get(key="gig"),
         slug="night",
@@ -587,7 +674,7 @@ def test_a_stored_value_that_no_longer_fits_is_shown_and_opens_advanced(gigs):
     page = gigs.get("/panel/entries/gig/night/")
 
     assert "The stored value “a lot” no longer fits:" in page.text
-    assert page.context["advanced_open"] is True
+    assert _more(page)["details"][1] is True
 
 
 def test_an_entry_published_ones_link_to_cannot_become_a_draft(gigs):
@@ -600,13 +687,10 @@ def test_an_entry_published_ones_link_to_cannot_become_a_draft(gigs):
     )
     Relation.objects.create(from_entry=elk, to_entry=moose, role="related")
     page = gigs.get("/panel/entries/band/moose/")
-    data = _posted(page)
-    del data["published"]
-
-    response = gigs.post("/panel/entries/band/moose/", data)
+    response = gigs.post("/panel/entries/band/moose/", _posted(page, status="draft"))
 
     assert response.context["form"].errors == {
-        "published": [
+        "__all__": [
             (
                 "Published entries link here. Unlink them first, or keep this"
                 " entry published."
@@ -614,3 +698,20 @@ def test_an_entry_published_ones_link_to_cannot_become_a_draft(gigs):
         ]
     }
     assert Entry.objects.get(slug="moose").status == "published"
+
+
+def test_a_choice_of_many_folds_into_a_list(gigs):
+    FieldDefinition.objects.create(
+        entry_type=EntryType.objects.get(key="band"),
+        key="genre",
+        label="Genre",
+        kind="choice",
+        choices=["folk", "punk", "jazz", "metal", "pop", "ska"],
+        show_on_card=True,
+    )
+
+    page = gigs.get("/panel/types/band/add/")
+
+    assert '<select name="meta_genre"' in page.text
+    assert '<option value="ska">ska</option>' in page.text
+    assert 'type="radio" name="meta_genre"' not in page.text

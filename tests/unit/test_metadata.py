@@ -2,7 +2,7 @@ import datetime as dt
 
 import pytest
 
-from lapidarium.mills.metadata import MetadataService
+from lapidarium.mills.metadata import MetadataService, validate_metadata
 from lapidarium.pacts.content import (
     FieldKind,
     MetadataFitDTO,
@@ -179,3 +179,17 @@ def test_fit_metadata_fits_stored_values_or_says_why_not(metadata):
         "online": MetadataFitDTO(value=False),
         "format": MetadataFitDTO(misfit="Choose one of: one-shot."),
     }
+
+
+def test_incomplete_metadata_may_lack_a_required_field_but_not_hold_a_wrong_value():
+    entry_type = type_dto(
+        fields=(
+            field_dto("system", FieldKind.TEXT, required=True),
+            field_dto("players", FieldKind.NUMBER),
+        )
+    )
+
+    assert not validate_metadata(entry_type, {"system": ""}, complete=False)
+    with pytest.raises(MetadataValidationError) as caught:
+        validate_metadata(entry_type, {"players": "four"}, complete=False)
+    assert list(caught.value.errors) == ["players"]

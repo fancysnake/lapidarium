@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 15:43+0100\n"
+"POT-Creation-Date: 2026-12-23 11:20+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -48,7 +48,58 @@ msgstr ""
 msgid "Abandoned"
 msgstr ""
 
+msgid "The basics"
+msgstr ""
+
+msgid "When"
+msgstr ""
+
+msgid "Content"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "On lists and cards"
+msgstr ""
+
+msgid "Connections"
+msgstr ""
+
+msgid "Publishing"
+msgstr ""
+
+msgid "What it is called, and what it is in one sentence."
+msgstr ""
+
+msgid "The dates place the entry in the calendar or on the timeline."
+msgstr ""
+
+msgid "What a visitor reads, watches and hears, in this order."
+msgstr ""
+
+msgid "The facts of the type. Cards and list filters use them."
+msgstr ""
+
+msgid "What makes the entry easy to spot and to find."
+msgstr ""
+
+msgid "Where the entry belongs, and what it goes with."
+msgstr ""
+
+msgid "The address of the entry and the switches you rarely touch."
+msgstr ""
+
+msgid "Not set"
+msgstr ""
+
+msgid "Outcome"
+msgstr ""
+
 msgid "Date"
+msgstr ""
+
+msgid "Sorts the list of the type."
 msgstr ""
 
 msgid "Starts"
@@ -57,17 +108,18 @@ msgstr ""
 msgid "Ends"
 msgstr ""
 
-msgid "Location"
+msgid "Place"
 msgstr ""
 
-msgid "Online"
-msgstr ""
-
-msgid "Outcome"
+msgid "It happens online"
 msgstr ""
 
 #, python-format
 msgid "The stored value “%(stored)s” no longer fits: %(reason)s"
+msgstr ""
+
+#, python-format
+msgid "A tag may have at most %(limit)d characters."
 msgstr ""
 
 msgid "Title"
@@ -77,9 +129,6 @@ msgid "Summary"
 msgstr ""
 
 msgid "One sentence for cards and link previews."
-msgstr ""
-
-msgid "Published on the site"
 msgstr ""
 
 msgid "Address"
@@ -103,19 +152,25 @@ msgstr ""
 msgid "License"
 msgstr ""
 
-msgid "Featured"
+msgid "Featured: the home page may pick it"
 msgstr ""
 
-msgid "Hide from “What's new”"
+msgid "Keep it out of “What's new”"
 msgstr ""
 
 msgid "Cover"
+msgstr ""
+
+msgid "The picture on the card and on link previews."
 msgstr ""
 
 msgid "Markdown."
 msgstr ""
 
 msgid "Address (URL)"
+msgstr ""
+
+msgid "Upload new files on the Media page first."
 msgstr ""
 
 msgid "Caption"
@@ -135,11 +190,11 @@ msgstr ""
 msgid "Remove the link “%(role)s: %(title)s”"
 msgstr ""
 
-#, python-format
-msgid "%(title)s (draft)"
+msgid "Linked now"
 msgstr ""
 
-msgid "Links to other entries"
+#, python-format
+msgid "%(title)s (draft)"
 msgstr ""
 
 #, python-format
@@ -153,10 +208,6 @@ msgid "Address on the platform"
 msgstr ""
 
 msgid "The same entry elsewhere"
-msgstr ""
-
-#, python-format
-msgid "A tag may have at most %(limit)d characters."
 msgstr ""
 
 msgid "Your e-mail"
@@ -326,6 +377,7 @@ msgstr ""
 msgid "Dark-scheme colour"
 msgstr ""
 
+#, python-brace-format
 msgid "Stored “{}” no longer fits: {}"
 msgstr ""
 
@@ -352,9 +404,6 @@ msgid "Add entry"
 msgstr ""
 
 msgid "When and where"
-msgstr ""
-
-msgid "Details"
 msgstr ""
 
 msgid "Presentation"
@@ -709,9 +758,6 @@ msgstr ""
 msgid "external items"
 msgstr ""
 
-msgid "Content"
-msgstr ""
-
 msgid "All entries"
 msgstr ""
 
@@ -752,6 +798,9 @@ msgid "Theme preview"
 msgstr ""
 
 msgid "Slug"
+msgstr ""
+
+msgid "A published entry needs a summary."
 msgstr ""
 
 msgid "Give both the platform and the address, or neither."
@@ -1085,6 +1134,15 @@ msgstr ""
 msgid "Take a look"
 msgstr ""
 
+msgid "recommended"
+msgstr ""
+
+msgid "given"
+msgstr ""
+
+msgid "missing"
+msgstr ""
+
 msgid "What you will get"
 msgstr ""
 
@@ -1349,7 +1407,7 @@ msgstr ""
 msgid "New: %(label)s"
 msgstr ""
 
-msgid "Fill in what is shown. Everything else is optional and sits under Advanced."
+msgid "Give what is marked required to publish. A draft saves with only a title."
 msgstr ""
 
 #, python-format
@@ -1363,6 +1421,45 @@ msgid "See it on the site"
 msgstr ""
 
 msgid "It is a draft: visitors do not see it yet."
+msgstr ""
+
+msgid "More options"
+msgstr ""
+
+#, python-format
+msgid "%(counter)s required thing is missing. You can save a draft now and publish later."
+msgid_plural "%(counter)s required things are missing. You can save a draft now and publish later."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Everything required is here."
+msgstr ""
+
+msgid "Unpublish: back to a draft"
+msgstr ""
+
+msgid "Save as draft"
+msgstr ""
+
+msgid "What the entry still needs"
+msgstr ""
+
+#, python-format
+msgid "%(counter)s thing left before you can publish"
+msgid_plural "%(counter)s things left before you can publish"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Ready to publish"
+msgstr ""
+
+msgid "Required"
+msgstr ""
+
+msgid "Worth adding"
+msgstr ""
+
+msgid "The list updates when you save."
 msgstr ""
 
 msgid "Delete this entry"

@@ -101,25 +101,62 @@ def test_form_offers_the_entries_each_role_can_link_to():
     }
 
 
-def test_form_names_the_roles_still_needing_a_link_and_fits_stored_metadata():
-    needs_song = type_dto(
+def test_form_fits_stored_metadata():
+    service, _ = _service([entry_dto("moose", metadata={"system": "Fate"})])
+
+    assert service.form("session", "moose").fits["system"].value == "Fate"
+
+
+def test_form_names_what_the_type_requires_and_what_is_worth_giving():
+    session = type_dto(
         "session",
+        allowed_parts=[PartKind.TEXT, PartKind.IMAGE],
+        required_parts=[PartKind.TEXT],
+        list_filters=["tag", "format"],
         fields=[
-            field_dto("system"),
+            field_dto("system", required=True),
+            field_dto("online", FieldKind.BOOL, required=True),
+            field_dto("format"),
+            field_dto("players", show_on_card=True),
+            field_dto("notes"),
             field_dto("song", FieldKind.RELATION, target_type="song", required=True),
+            field_dto("sequel", FieldKind.RELATION, target_type="session"),
         ],
     )
-    entries = [
-        entry_dto("moose", metadata={"system": "Fate"}),
-        entry_dto("elk", relations=(relation_dto("song", "ballad", type_key="song"),)),
-        entry_dto("ballad", "song"),
-    ]
-    service, _ = _service(entries, types=[needs_song, SONG])
+    service, _ = _service([entry_dto("saga", "project")], types=[session, PROJECT])
 
-    assert service.form("session", "moose").required_roles == {"song"}
-    assert service.form("session", "moose").fits["system"].value == "Fate"
-    assert service.form("session", "elk").required_roles == frozenset()
-    assert service.form("session").required_roles == {"song"}
+    form = service.form("session")
+
+    assert form.required == {
+        "title",
+        "summary",
+        "parts.text",
+        "metadata.system",
+        "relations.song",
+    }
+    assert form.recommended == {
+        "date",
+        "cover",
+        "tags",
+        "metadata.format",
+        "metadata.players",
+        "relations.sequel",
+        "relations.part_of",
+    }
+
+
+def test_form_recommends_by_role_and_leaves_out_what_the_type_cannot_use():
+    meme = type_dto(
+        "meme", allowed_parts=[PartKind.IMAGE], required_parts=[PartKind.IMAGE]
+    )
+    event = type_dto("event", role=TypeRole.CALENDAR)
+    service, _ = _service(types=[meme, event, PROJECT])
+
+    assert service.form("meme").recommended == {"date"}
+    assert service.form("event").required == {"title", "summary", "start_at"}
+    assert service.form("event").recommended == {"end_at", "location", "cover"}
+    assert service.form("project").required == {"title", "summary", "outcome"}
+    assert service.form("project").recommended == {"start_at", "cover"}
 
 
 def test_form_of_a_new_entry_has_no_entry():
@@ -218,6 +255,8 @@ def test_metadata_parts_and_files_are_checked():
 
     errors = _errors(
         service,
+        status=EntryStatus.PUBLISHED,
+        summary=" ",
         metadata={},
         cover="gone.png",
         parts=[
@@ -227,6 +266,7 @@ def test_metadata_parts_and_files_are_checked():
     )
 
     assert errors == {
+        "summary": ["A published entry needs a summary."],
         "metadata.system": ["This field is required."],
         "cover": ["This file is not among the media."],
         "parts": [
@@ -336,3 +376,54 @@ def test_a_syndication_link_needs_its_platform_and_its_address():
         "syndication": ["Give both the platform and the address, or neither."]
     }
     entries.save.assert_not_called()
+
+
+def test_a_draft_may_lack_what_its_type_requires():
+    needs_song = type_dto(
+        "session",
+        required_parts=[PartKind.TEXT],
+        fields=[
+            field_dto("system", required=True),
+            field_dto("song", FieldKind.RELATION, target_type="song", required=True),
+        ],
+    )
+    service, entries = _service(types=[needs_song, SONG])
+
+    slug = service.save("session", "", data=_data(summary="", metadata={}, parts=[]))
+
+    assert slug == "moose-in-space"
+    saved = entries.save.call_args.args[0]
+    assert (saved["summary"], saved["metadata"], saved["parts"]) == ("", {}, [])
+
+
+def test_a_draft_is_still_held_to_what_it_does_give():
+    service, entries = _service(assets=[("a.png", "")])
+
+    errors = _errors(
+        service,
+        metadata={"system": "", "rules": "Fate"},
+        parts=[part_data(PartKind.VIDEO, url="not a link")],
+    )
+
+    assert errors == {
+        "metadata.rules": ["Not a field of this type."],
+        "parts": [
+            "Enter a full http(s) address.",
+            "Session does not allow video parts.",
+        ],
+    }
+    entries.save.assert_not_called()
+
+
+def test_a_draft_of_a_calendar_type_may_lack_its_start():
+    event = type_dto("event", role=TypeRole.CALENDAR)
+    service, entries = _service(types=[event])
+
+    service.save("event", "", data=_data(metadata={}, parts=[]))
+
+    assert entries.save.call_args.args[0]["start_at"] is None
+    with pytest.raises(EntryValidationError) as caught:
+        service.save(
+            "event", "", data=_data(status=EntryStatus.PUBLISHED, metadata={}, parts=[])
+        )
+    assert caught.value.errors == {"start_at": ["This field is required."]}
