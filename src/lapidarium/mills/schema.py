@@ -73,7 +73,10 @@ lighten = functools.cache(_lift)
 
 
 def url_host(url: str) -> str | None:
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         return None
     return parts.hostname

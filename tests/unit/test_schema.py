@@ -478,6 +478,7 @@ def test_every_allowed_part_may_be_required(schema):
         ("https://example.com/a", "example.com"),
         ("ftp://example.com/a", None),
         ("https:///a", None),
+        ("http://[", None),
     ),
 )
 def test_url_host_is_the_host_of_a_full_http_address(url, host):

@@ -140,7 +140,7 @@ _METADATA_INPUTS: Mapping[
 
 
 def _metadata_field(
-    field: FieldDefinitionDTO, fit: MetadataFitDTO | None
+    field: FieldDefinitionDTO, fit: MetadataFitDTO | None, *, stored: object = ""
 ) -> forms.Field:
     """Return the input of a field of the type, opening on the stored value."""
     initial: MetadataValue | dt.date | None = fit.value if fit else None
@@ -153,7 +153,10 @@ def _metadata_field(
         initial=initial,
         widget=widget(),
         help_text=(
-            _("The stored value no longer fits: %(reason)s") % {"reason": fit.misfit}
+            _("The stored value “%(stored)s” no longer fits: %(reason)s") % {
+                "stored": stored,
+                "reason": fit.misfit,
+            }
             if fit and fit.misfit
             else ""
         ),
@@ -269,6 +272,7 @@ class EntryForm(forms.Form):
         self._advanced_lead = ["slug"]
         self._exposed: list[tuple[_StrOrPromise, list[str]]] = []
         self._advanced: list[tuple[_StrOrPromise, list[str]]] = []
+        self._misfits: set[str] = set()
         self._add_scalars()
         self._advanced_lead.extend(
             [
@@ -298,8 +302,16 @@ class EntryForm(forms.Form):
                 self._place(name, field, exposed=name in required)
         for definition in entry_type.fields:
             if definition.kind != FieldKind.RELATION:
-                field = _metadata_field(definition, self._page.fits.get(definition.key))
+                fit = self._page.fits.get(definition.key)
+                stored = (
+                    self._page.entry.metadata.get(definition.key, "")
+                    if self._page.entry
+                    else ""
+                )
+                field = _metadata_field(definition, fit, stored=stored)
                 self._place(_META + definition.key, field, exposed=field.required)
+                if fit and fit.misfit:
+                    self._misfits.add(_META + definition.key)
 
     def _part_block(self, prefix: str, kind: PartKind) -> list[str]:
         """Add the inputs a part of `kind` takes and return their names."""
@@ -454,9 +466,12 @@ class EntryForm(forms.Form):
 
     @property
     def advanced_open(self) -> bool:
-        """Whether an advanced input, or the entry as a whole, has an error."""
-        hidden = (field for _, fields in self.advanced for field in fields)
-        return bool(self.non_field_errors() or any(f.errors for f in hidden))
+        """Whether an advanced input has an error or a misfit stored value."""
+        hidden = [field for _, fields in self.advanced for field in fields]
+        return bool(
+            self.non_field_errors()
+            or any(f.errors or f.name in self._misfits for f in hidden)
+        )
 
     def place_errors(self, errors: Mapping[str, list[Message | str]]) -> None:
         """Put each message of the content rules on the input it is about."""

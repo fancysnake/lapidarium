@@ -90,6 +90,8 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
     if form.is_valid():
         try:
             saved = services.content.editor.save(type_key, slug, data=form.to_data())
+        except NotFoundError as exc:
+            raise Http404 from exc
         except EntryValidationError as exc:
             form.place_errors(exc.errors)
         else:
@@ -107,7 +109,7 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
         entry=page.entry,
         form=form,
         advanced_open=form.advanced_open,
-        saved="saved" in request.GET,
+        saved=not form.is_bound and "saved" in request.GET,
     )
 
 
@@ -261,7 +263,7 @@ def panel_site(request: RootRequest) -> HttpResponse:
         request,
         "lapidarium/pages/panel_site.html",
         form=form,
-        saved="saved" in request.GET,
+        saved=not form.is_bound and "saved" in request.GET,
     )
 
 

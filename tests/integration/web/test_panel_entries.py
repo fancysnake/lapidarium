@@ -14,6 +14,8 @@ from lapidarium.links.db.django.models import (
     Relation,
     SyndicationLink,
 )
+from lapidarium.mills.editing import EntryEditorService
+from lapidarium.pacts.content import NotFoundError
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media_root")]
 
@@ -80,6 +82,30 @@ def test_each_entry_page_needs_its_permission(site):
 )
 def test_an_unknown_type_or_entry_is_not_found(staff, path):
     assert staff.get(path).status_code == HTTPStatus.NOT_FOUND
+
+
+def test_saving_an_entry_deleted_meanwhile_is_not_found(staff, monkeypatch):
+    def gone(*_args, **_kwargs):
+        msg = "session/bal-w-zamku"
+        raise NotFoundError(msg)
+
+    monkeypatch.setattr(EntryEditorService, "save", gone)
+    page = staff.get("/panel/entries/session/bal-w-zamku/")
+
+    response = staff.post("/panel/entries/session/bal-w-zamku/", _posted(page))
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_the_saved_notice_shows_on_a_page_but_not_on_a_failed_post(staff):
+    shown = staff.get("/panel/entries/session/bal-w-zamku/?saved=1")
+    failed = staff.post(
+        "/panel/types/session/add/?saved=1", {"title": "Pusta", "summary": "Nic."}
+    )
+
+    assert shown.context["saved"] is True
+    assert failed.context["saved"] is False
+    assert "The entry is saved." not in failed.text
 
 
 def test_a_new_entry_shows_only_what_its_type_requires(staff):
@@ -535,7 +561,7 @@ def test_an_entry_opens_on_stored_dates_and_drops_a_syndication_link(gigs):
 
     form = page.context["form"]
     assert str(form["meta_day"].value()) == "2027-03-02"
-    assert "The stored value no longer fits:" in page.text
+    assert "The stored value “a lot” no longer fits:" in page.text
     assert "Remove “Tube: https://t.example/1”" in page.text
 
     response = gigs.post("/panel/entries/gig/night/", _posted(page, syn_0_remove="on"))
@@ -546,6 +572,22 @@ def test_an_entry_opens_on_stored_dates_and_drops_a_syndication_link(gigs):
         "day": "2027-03-02",
         "loud": False,
     }
+
+
+def test_a_stored_value_that_no_longer_fits_is_shown_and_opens_advanced(gigs):
+    Entry.objects.create(
+        type=EntryType.objects.get(key="gig"),
+        slug="night",
+        title="Night",
+        summary="A gig.",
+        status="published",
+        metadata={"fee": "a lot"},
+    )
+
+    page = gigs.get("/panel/entries/gig/night/")
+
+    assert "The stored value “a lot” no longer fits:" in page.text
+    assert page.context["advanced_open"] is True
 
 
 def test_an_entry_published_ones_link_to_cannot_become_a_draft(gigs):

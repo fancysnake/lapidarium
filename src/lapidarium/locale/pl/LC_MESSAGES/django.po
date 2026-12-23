@@ -67,8 +67,8 @@ msgid "Outcome"
 msgstr "Wynik"
 
 #, python-format
-msgid "The stored value no longer fits: %(reason)s"
-msgstr "Zapisana wartość już nie pasuje: %(reason)s"
+msgid "The stored value “%(stored)s” no longer fits: %(reason)s"
+msgstr "Zapisana wartość „%(stored)s” już nie pasuje: %(reason)s"
 
 msgid "Title"
 msgstr "Tytuł"
