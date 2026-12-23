@@ -252,13 +252,12 @@ def _filters(
             {value for e in entries for value in _filter_value(e, key)},
             reverse=key == ListFilter.YEAR,
         )
-        selected = chosen.get(key, "")
         offered.append(
             FilterDTO(
                 key=key,
                 label=labels.get(key, ""),
                 options=tuple(options),
-                selected=selected if selected in options else "",
+                selected=selected if (selected := chosen.get(key)) in options else "",
             )
         )
     return tuple(offered)

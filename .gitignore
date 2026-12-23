@@ -17,6 +17,7 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 .fence.log
+mutants/
 
 # Local overrides
 mise.local.toml

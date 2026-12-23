@@ -2,6 +2,7 @@ import datetime as dt
 
 import pytest
 
+from lapidarium.mills.schema import lighten, url_host
 from lapidarium.pacts.content import (
     FIELD_DEFAULTS,
     EntryTypeDTO,
@@ -12,6 +13,7 @@ from lapidarium.pacts.content import (
     TypeRole,
 )
 from lapidarium.pacts.theme import SchemeColoursDTO
+from lapidarium.specs import CONTRAST_FLOOR
 from tests.factories import builtins, english, marked, part_data, schema_service
 
 WHITE = "#ffffff"
@@ -366,6 +368,15 @@ def test_check_route(schema, case):
     assert english(schema.check_route(route)) == errors
 
 
+def test_check_route_keeps_the_case_of_a_served_prefix():
+    schema = schema_service(static_url="/static/", admin_url="/Xtras/")
+
+    assert english(schema.check_route("static")) == [
+        "/static/ belongs to static files."
+    ]
+    assert english(schema.check_route("Xtras")) == ["/Xtras/ belongs to the admin."]
+
+
 def test_without_a_dark_scheme_there_is_no_dark_colour(schema):
     assert schema.derive_dark_colour("#6b3fa0") is None
 
@@ -374,7 +385,7 @@ def test_without_a_dark_scheme_there_is_no_dark_colour(schema):
     ("colour", "dark"),
     (("#6b3fa0", "#9779bc"), ("#c9a0ff", "#c9a0ff"), ("#000000", "#878787")),
 )
-def test_derive_dark_colour_lightens_until_it_reads(colour, dark):
+def test_derive_dark_colourlightens_until_it_reads(colour, dark):
     schema = schema_service(
         dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"), **URLS
     )
@@ -382,7 +393,7 @@ def test_derive_dark_colour_lightens_until_it_reads(colour, dark):
     assert schema.derive_dark_colour(colour) == dark
 
 
-def test_derive_dark_colour_lightens_until_it_reads_on_the_surface_too():
+def test_derive_dark_colourlightens_until_it_reads_on_the_surface_too():
     schema = schema_service(
         dark_colours=SchemeColoursDTO(background="#121212", surface="#3a3a3a"), **URLS
     )
@@ -397,3 +408,77 @@ def test_derive_dark_colour_is_white_when_nothing_reads():
     )
 
     assert schema.derive_dark_colour("#6b3fa0") == WHITE
+
+
+def test_a_dark_colour_exactly_at_the_contrast_floor_is_kept(monkeypatch):
+    monkeypatch.setattr(
+        "lapidarium.mills.schema.lowest_contrast", lambda *_: CONTRAST_FLOOR
+    )
+    schema = schema_service(
+        dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"), **URLS
+    )
+
+    assert schema.derive_dark_colour("#6b3fa0") == "#6b3fa0"
+
+
+def test_a_dark_colour_is_derived_once_per_colour():
+    schema = schema_service(
+        dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"), **URLS
+    )
+
+    assert schema.derive_dark_colour("#000000") == "#878787"
+    assert schema.derive_dark_colour("#000000") == "#878787"
+    assert lighten.cache_info().hits == 1
+
+
+def test_a_dark_colour_is_derived_again_for_another_dark_scheme():
+    dark = schema_service(
+        dark_colours=SchemeColoursDTO(background="#121212", surface="#121212"), **URLS
+    )
+    darker = schema_service(
+        dark_colours=SchemeColoursDTO(background="#000000", surface="#000000"), **URLS
+    )
+
+    assert dark.derive_dark_colour("#000000") == "#878787"
+    assert darker.derive_dark_colour("#000000") != "#878787"
+
+
+def test_a_type_colour_exactly_at_the_contrast_floor_passes(schema, monkeypatch):
+    monkeypatch.setattr(
+        "lapidarium.mills.schema.contrast_ratio", lambda *_: CONTRAST_FLOOR
+    )
+
+    assert schema.check_type(_coloured(schema, "#999999")) == {}
+
+
+def test_a_colour_drawn_on_twice_is_checked_once_and_the_rest_still_are():
+    schema = schema_service(
+        colours=SchemeColoursDTO(background=WHITE, surface="#c0c0c0"), **URLS
+    )
+
+    errors = schema.check_type(_coloured(schema, "#6b3fa0", tint=WHITE))
+
+    assert _english(errors) == {
+        "colour": ["Contrast with the surface is 4.06:1, needs 4.5:1."]
+    }
+
+
+def test_every_allowed_part_may_be_required(schema):
+    entry_type = _type(allowed=(PartKind.TEXT,), required=(PartKind.TEXT,))
+
+    assert "required_parts" not in schema.check_type(
+        entry_type.model_copy(update={"tint": WHITE})
+    )
+
+
+@pytest.mark.parametrize(
+    ("url", "host"),
+    (
+        ("http://example.com/a", "example.com"),
+        ("https://example.com/a", "example.com"),
+        ("ftp://example.com/a", None),
+        ("https:///a", None),
+    ),
+)
+def test_url_host_is_the_host_of_a_full_http_address(url, host):
+    assert url_host(url) == host

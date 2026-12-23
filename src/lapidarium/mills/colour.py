@@ -11,7 +11,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 WHITE = "#ffffff"
-_LINEAR_THRESHOLD = 0.04045
+# The last 8-bit channel whose sRGB value, over 255, is at most 0.04045.
+_LINEAR_LAST_CHANNEL = 10
 
 
 def _rgb(colour: str) -> tuple[int, int, int]:
@@ -22,7 +23,8 @@ def _rgb(colour: str) -> tuple[int, int, int]:
 
 def _luminance(colour: str) -> float:
     def linear(channel: int) -> float:
-        if (srgb := channel / 255) <= _LINEAR_THRESHOLD:
+        srgb = channel / 255
+        if channel <= _LINEAR_LAST_CHANNEL:
             return srgb / 12.92
         return math.pow((srgb + 0.055) / 1.055, 2.4)
 
@@ -38,8 +40,8 @@ def contrast_ratio(first: str, second: str) -> float:
 
 def mix(colour: str, background: str, *, share: float) -> str:
     """`share` of `colour` laid over `background`, as `#rrggbb`."""
-    channels = zip(_rgb(colour), _rgb(background), strict=True)
-    mixed = (round(c * share + b * (1 - share)) for c, b in channels)
+    top, bottom = _rgb(colour), _rgb(background)
+    mixed = (round(top[i] * share + bottom[i] * (1 - share)) for i in range(3))
     return "#" + "".join(f"{c:02x}" for c in mixed)
 
 

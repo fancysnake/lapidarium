@@ -21,6 +21,16 @@ jobs:
       - uses: ./.github/actions/python-env
       - run: mise run lint:py --jobs "$(nproc)"
 
+  # Over a minute, so pull requests skip it; the workflow's only push is to main.
+  mutation:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/python-env
+      - run: mise run test:mutation
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

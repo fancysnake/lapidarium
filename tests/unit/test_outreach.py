@@ -54,7 +54,7 @@ def test_subscribe_counts_the_attempt_and_subscribes():
 def test_subscribe_too_many_attempts_are_refused():
     service, deps = _service(allowed=False)
 
-    with pytest.raises(RateLimitedError):
+    with pytest.raises(RateLimitedError, match=r"1\.2\.3\.4"):
         service.subscribe("ola@example.com", sender="1.2.3.4")
     deps.newsletter.subscribe.assert_not_called()
 
