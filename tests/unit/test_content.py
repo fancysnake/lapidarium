@@ -11,7 +11,6 @@ from lapidarium.mills.content import (
 )
 from lapidarium.pacts.content import (
     BUILTIN_DEFAULTS,
-    ROLE_BUILTINS,
     BundleValidationError,
     ContentSummaryDTO,
     EntryDTO,
@@ -30,9 +29,11 @@ from lapidarium.pacts.content import (
 from lapidarium.pacts.site import BUTTON_SIZE, FriendDTO, LinkDTO
 from lapidarium.specs import PURPOSES
 from tests.factories import (
+    FILLED_BUILTINS,
     entry_data,
     entry_dto,
     field_data,
+    kept_builtins,
     part_data,
     png,
     profile_data,
@@ -284,47 +285,18 @@ def test_export_without_a_profile(repos):
     assert bundle["assets"] == []
 
 
-def test_export_leaves_out_builtins_the_role_does_not_use(repos):
+@pytest.mark.parametrize("role", TypeRole)
+def test_export_keeps_exactly_the_builtins_the_role_uses(repos, role):
+    repos.types.list_all.return_value = [_type_dto().model_copy(update={"role": role})]
     repos.entries.list_published.return_value = [
-        _entry_dto().model_copy(
-            update={
-                "start_at": NOW,
-                "end_at": NOW,
-                "location": "Kraków",
-                "is_online": True,
-                "outcome": "Shipped",
-            }
-        )
+        _entry_dto().model_copy(update=FILLED_BUILTINS)
     ]
 
     _export_service(repos).export(ROOT)
 
     (entry,) = repos.store.write.call_args.args[1]["entries"]
-    assert not schema_service().check_builtins(TypeRole.THING, entry)
-    assert entry["date"] == dt.date(2026, 3, 14)
-
-
-@pytest.mark.parametrize("role", TypeRole)
-def test_export_keeps_exactly_the_builtins_the_role_uses(repos, role):
-    filled = {
-        "date": dt.date(2026, 3, 14),
-        "start_at": NOW,
-        "end_at": NOW,
-        "location": "Kraków",
-        "is_online": True,
-        "outcome": "Shipped",
-    }
-    repos.types.list_all.return_value = [_type_dto().model_copy(update={"role": role})]
-    repos.entries.list_published.return_value = [_entry_dto().model_copy(update=filled)]
-
-    _export_service(repos).export(ROOT)
-
-    (entry,) = repos.store.write.call_args.args[1]["entries"]
-    used = ROLE_BUILTINS[role]
-    assert {key: entry[key] for key in filled} == {
-        key: value if key in used else BUILTIN_DEFAULTS[key]
-        for key, value in filled.items()
-    }
+    assert {key: entry[key] for key in BUILTIN_DEFAULTS} == kept_builtins(role)
+    assert not schema_service().check_builtins(role, entry)
 
 
 def test_export_refuses_a_published_link_to_a_draft(repos):
@@ -838,6 +810,7 @@ def test_import_lets_a_draft_lack_what_its_type_requires(repos):
         entries=[
             entry_data("draft", status=EntryStatus.DRAFT, summary=""),
             entry_data("later", "event", status=EntryStatus.DRAFT),
+            entry_data("now", "event"),
             entry_data("moose"),
         ],
     )
@@ -850,5 +823,6 @@ def test_import_lets_a_draft_lack_what_its_type_requires(repos):
             "metadata.system: This field is required.",
             "Session needs at least one text part.",
             "Link at least one entry as: Inspired_By.",
-        ]
+        ],
+        "content/event/now.md": ["start_at: This field is required."],
     }

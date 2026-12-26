@@ -8,6 +8,7 @@ from PIL import Image
 from lapidarium.mills.schema import SchemaService
 from lapidarium.pacts.content import (
     BUILTIN_DEFAULTS,
+    ROLE_BUILTINS,
     EntryDTO,
     EntryRefDTO,
     EntryStatus,
@@ -118,6 +119,29 @@ def entry_data(slug="moose", entry_type="session", **overrides):
 
 
 NOW = dt.datetime(2026, 10, 14, 12, tzinfo=dt.UTC)
+
+# Every role-dependent built-in with a value, to show which of them a role keeps.
+FILLED_BUILTINS = {
+    "date": dt.date(2026, 3, 14),
+    "start_at": NOW,
+    "end_at": NOW,
+    "location": "Kraków",
+    "is_online": True,
+    "outcome": "Shipped",
+}
+
+
+def kept_builtins(role):
+    """Return `FILLED_BUILTINS` as the role keeps it: the rest is empty.
+
+    Built from every role-dependent built-in, so a new one without a filled
+    value raises `KeyError` here.
+    """
+    used = ROLE_BUILTINS[role]
+    return {
+        key: FILLED_BUILTINS[key] if key in used else empty
+        for key, empty in BUILTIN_DEFAULTS.items()
+    }
 
 
 def field_dto(key, kind=FieldKind.TEXT, **overrides):
