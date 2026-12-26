@@ -119,6 +119,16 @@ def entry_data(slug="moose", entry_type="session", **overrides):
 
 NOW = dt.datetime(2026, 10, 14, 12, tzinfo=dt.UTC)
 
+# Every role-dependent built-in with a value, to show which of them a role keeps.
+FILLED_BUILTINS = {
+    "date": dt.date(2026, 3, 14),
+    "start_at": NOW,
+    "end_at": NOW,
+    "location": "Kraków",
+    "is_online": True,
+    "outcome": "Shipped",
+}
+
 
 def field_dto(key, kind=FieldKind.TEXT, **overrides):
     return FieldDefinitionDTO(**field_data(key, kind, **overrides))

@@ -4,6 +4,8 @@ import pytest
 
 from lapidarium.mills.editing import EntryEditorService
 from lapidarium.pacts.content import (
+    BUILTIN_DEFAULTS,
+    ROLE_BUILTINS,
     EntryStatus,
     FieldKind,
     MediaAssetDTO,
@@ -13,6 +15,7 @@ from lapidarium.pacts.content import (
 )
 from lapidarium.pacts.editing import EntryValidationError
 from tests.factories import (
+    FILLED_BUILTINS,
     entry_data,
     entry_dto,
     field_dto,
@@ -168,11 +171,11 @@ def test_form_of_a_new_entry_has_no_entry():
 def test_an_unknown_type_or_entry_is_not_found():
     service, _ = _service([entry_dto("moose")])
 
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match=r"^album/$"):
         service.form("album")
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match=r"^session/elk$"):
         service.form("session", "elk")
-    with pytest.raises(NotFoundError):
+    with pytest.raises(NotFoundError, match=r"^session/elk$"):
         service.save("session", "elk", data=_data())
 
 
@@ -241,13 +244,18 @@ def test_an_entry_keeps_its_slug_or_is_renamed_before_it_is_saved():
     assert entries.save.call_args.args[0]["slug"] == "elk"
 
 
-def test_built_ins_the_role_does_not_use_are_emptied():
-    service, entries = _service()
+@pytest.mark.parametrize("role", TypeRole)
+def test_save_keeps_exactly_the_builtins_the_role_uses(role):
+    service, entries = _service(types=[type_dto("thing", role=role)])
 
-    service.save("session", "", data=_data(location="Kraków", is_online=True))
+    service.save("thing", "", data=_data(metadata={}, parts=[], **FILLED_BUILTINS))
 
     saved = entries.save.call_args.args[0]
-    assert (saved["location"], saved["is_online"]) == ("", False)
+    used = ROLE_BUILTINS[role]
+    assert {key: saved[key] for key in FILLED_BUILTINS} == {
+        key: value if key in used else BUILTIN_DEFAULTS[key]
+        for key, value in FILLED_BUILTINS.items()
+    }
 
 
 def test_metadata_parts_and_files_are_checked():
@@ -260,8 +268,8 @@ def test_metadata_parts_and_files_are_checked():
         metadata={},
         cover="gone.png",
         parts=[
-            part_data(PartKind.IMAGE, asset="a.png"),
             part_data(PartKind.IMAGE, asset="gone.png"),
+            part_data(PartKind.IMAGE, asset="a.png"),
         ],
     )
 
@@ -270,8 +278,8 @@ def test_metadata_parts_and_files_are_checked():
         "metadata.system": ["This field is required."],
         "cover": ["This file is not among the media."],
         "parts": [
-            "An image part needs alt text on its asset.",
             "The file 'gone.png' is not among the media.",
+            "An image part needs alt text on its asset.",
             "Session needs at least one text part.",
         ],
     }

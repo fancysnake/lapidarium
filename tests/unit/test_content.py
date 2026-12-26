@@ -30,6 +30,7 @@ from lapidarium.pacts.content import (
 from lapidarium.pacts.site import BUTTON_SIZE, FriendDTO, LinkDTO
 from lapidarium.specs import PURPOSES
 from tests.factories import (
+    FILLED_BUILTINS,
     entry_data,
     entry_dto,
     field_data,
@@ -286,15 +287,7 @@ def test_export_without_a_profile(repos):
 
 def test_export_leaves_out_builtins_the_role_does_not_use(repos):
     repos.entries.list_published.return_value = [
-        _entry_dto().model_copy(
-            update={
-                "start_at": NOW,
-                "end_at": NOW,
-                "location": "Kraków",
-                "is_online": True,
-                "outcome": "Shipped",
-            }
-        )
+        _entry_dto().model_copy(update=FILLED_BUILTINS)
     ]
 
     _export_service(repos).export(ROOT)
@@ -306,24 +299,18 @@ def test_export_leaves_out_builtins_the_role_does_not_use(repos):
 
 @pytest.mark.parametrize("role", TypeRole)
 def test_export_keeps_exactly_the_builtins_the_role_uses(repos, role):
-    filled = {
-        "date": dt.date(2026, 3, 14),
-        "start_at": NOW,
-        "end_at": NOW,
-        "location": "Kraków",
-        "is_online": True,
-        "outcome": "Shipped",
-    }
     repos.types.list_all.return_value = [_type_dto().model_copy(update={"role": role})]
-    repos.entries.list_published.return_value = [_entry_dto().model_copy(update=filled)]
+    repos.entries.list_published.return_value = [
+        _entry_dto().model_copy(update=FILLED_BUILTINS)
+    ]
 
     _export_service(repos).export(ROOT)
 
     (entry,) = repos.store.write.call_args.args[1]["entries"]
     used = ROLE_BUILTINS[role]
-    assert {key: entry[key] for key in filled} == {
+    assert {key: entry[key] for key in FILLED_BUILTINS} == {
         key: value if key in used else BUILTIN_DEFAULTS[key]
-        for key, value in filled.items()
+        for key, value in FILLED_BUILTINS.items()
     }
 
 
@@ -838,6 +825,7 @@ def test_import_lets_a_draft_lack_what_its_type_requires(repos):
         entries=[
             entry_data("draft", status=EntryStatus.DRAFT, summary=""),
             entry_data("later", "event", status=EntryStatus.DRAFT),
+            entry_data("now", "event"),
             entry_data("moose"),
         ],
     )
@@ -850,5 +838,6 @@ def test_import_lets_a_draft_lack_what_its_type_requires(repos):
             "metadata.system: This field is required.",
             "Session needs at least one text part.",
             "Link at least one entry as: Inspired_By.",
-        ]
+        ],
+        "content/event/now.md": ["start_at: This field is required."],
     }
