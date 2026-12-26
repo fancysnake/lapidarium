@@ -1,15 +1,15 @@
 """The entries as the content panel lists and edits them, drafts among them."""
 
 from collections import defaultdict
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, cast, override
 
 from lapidarium.mills.catalogue import page_of
 from lapidarium.mills.metadata import fit_metadata, validate_metadata
 from lapidarium.mills.schema import label_key, slug_errors
 from lapidarium.pacts.content import (
+    BUILTIN_DEFAULTS,
     CONTAINER_ROLES,
     LONG_LENGTH,
-    ROLE_BUILTINS,
     ROLE_REQUIRED,
     EntryRefDTO,
     EntryStatus,
@@ -19,6 +19,7 @@ from lapidarium.pacts.content import (
     PartKind,
     RelationEndDTO,
     RelationRole,
+    unused_builtins,
 )
 from lapidarium.pacts.editing import (
     LINK_NAMES,
@@ -205,15 +206,9 @@ def _clean_metadata(
 
 def _used_builtins(data: EntryEditData, role: TypeRole) -> BuiltinValues:
     """Return the role-dependent built-ins, those the role does not use left empty."""
-    used = ROLE_BUILTINS[role]
-    return {
-        "date": data["date"] if "date" in used else None,
-        "start_at": data["start_at"] if "start_at" in used else None,
-        "end_at": data["end_at"] if "end_at" in used else None,
-        "location": data["location"] if "location" in used else "",
-        "is_online": data["is_online"] if "is_online" in used else False,
-        "outcome": data["outcome"] if "outcome" in used else "",
-    }
+    values = cast("Mapping[str, object]", data)
+    kept = {key: values[key] for key in BUILTIN_DEFAULTS}
+    return cast("BuiltinValues", {**kept, **unused_builtins(role)})
 
 
 def _title(entry: EntryDTO) -> str:

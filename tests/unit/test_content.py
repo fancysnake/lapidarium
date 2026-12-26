@@ -11,7 +11,6 @@ from lapidarium.mills.content import (
 )
 from lapidarium.pacts.content import (
     BUILTIN_DEFAULTS,
-    ROLE_BUILTINS,
     BundleValidationError,
     ContentSummaryDTO,
     EntryDTO,
@@ -34,6 +33,7 @@ from tests.factories import (
     entry_data,
     entry_dto,
     field_data,
+    kept_builtins,
     part_data,
     png,
     profile_data,
@@ -285,18 +285,6 @@ def test_export_without_a_profile(repos):
     assert bundle["assets"] == []
 
 
-def test_export_leaves_out_builtins_the_role_does_not_use(repos):
-    repos.entries.list_published.return_value = [
-        _entry_dto().model_copy(update=FILLED_BUILTINS)
-    ]
-
-    _export_service(repos).export(ROOT)
-
-    (entry,) = repos.store.write.call_args.args[1]["entries"]
-    assert not schema_service().check_builtins(TypeRole.THING, entry)
-    assert entry["date"] == dt.date(2026, 3, 14)
-
-
 @pytest.mark.parametrize("role", TypeRole)
 def test_export_keeps_exactly_the_builtins_the_role_uses(repos, role):
     repos.types.list_all.return_value = [_type_dto().model_copy(update={"role": role})]
@@ -307,11 +295,8 @@ def test_export_keeps_exactly_the_builtins_the_role_uses(repos, role):
     _export_service(repos).export(ROOT)
 
     (entry,) = repos.store.write.call_args.args[1]["entries"]
-    used = ROLE_BUILTINS[role]
-    assert {key: entry[key] for key in FILLED_BUILTINS} == {
-        key: value if key in used else BUILTIN_DEFAULTS[key]
-        for key, value in FILLED_BUILTINS.items()
-    }
+    assert {key: entry[key] for key in BUILTIN_DEFAULTS} == kept_builtins(role)
+    assert not schema_service().check_builtins(role, entry)
 
 
 def test_export_refuses_a_published_link_to_a_draft(repos):

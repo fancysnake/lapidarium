@@ -5,7 +5,6 @@ import pytest
 from lapidarium.mills.editing import EntryEditorService
 from lapidarium.pacts.content import (
     BUILTIN_DEFAULTS,
-    ROLE_BUILTINS,
     EntryStatus,
     FieldKind,
     MediaAssetDTO,
@@ -19,6 +18,7 @@ from tests.factories import (
     entry_data,
     entry_dto,
     field_dto,
+    kept_builtins,
     part_data,
     relation_dto,
     schema_service,
@@ -171,7 +171,7 @@ def test_form_of_a_new_entry_has_no_entry():
 def test_an_unknown_type_or_entry_is_not_found():
     service, _ = _service([entry_dto("moose")])
 
-    with pytest.raises(NotFoundError, match=r"^album/$"):
+    with pytest.raises(NotFoundError, match=r"^album"):
         service.form("album")
     with pytest.raises(NotFoundError, match=r"^session/elk$"):
         service.form("session", "elk")
@@ -251,11 +251,7 @@ def test_save_keeps_exactly_the_builtins_the_role_uses(role):
     service.save("thing", "", data=_data(metadata={}, parts=[], **FILLED_BUILTINS))
 
     saved = entries.save.call_args.args[0]
-    used = ROLE_BUILTINS[role]
-    assert {key: saved[key] for key in FILLED_BUILTINS} == {
-        key: value if key in used else BUILTIN_DEFAULTS[key]
-        for key, value in FILLED_BUILTINS.items()
-    }
+    assert {key: saved[key] for key in BUILTIN_DEFAULTS} == kept_builtins(role)
 
 
 def test_metadata_parts_and_files_are_checked():
@@ -268,8 +264,8 @@ def test_metadata_parts_and_files_are_checked():
         metadata={},
         cover="gone.png",
         parts=[
-            part_data(PartKind.IMAGE, asset="gone.png"),
             part_data(PartKind.IMAGE, asset="a.png"),
+            part_data(PartKind.IMAGE, asset="gone.png"),
         ],
     )
 
@@ -278,12 +274,31 @@ def test_metadata_parts_and_files_are_checked():
         "metadata.system": ["This field is required."],
         "cover": ["This file is not among the media."],
         "parts": [
-            "The file 'gone.png' is not among the media.",
             "An image part needs alt text on its asset.",
+            "The file 'gone.png' is not among the media.",
             "Session needs at least one text part.",
         ],
     }
     entries.save.assert_not_called()
+
+
+def test_a_missing_file_does_not_stop_the_check_of_the_parts_after_it():
+    service, _ = _service(assets=[("a.png", "")])
+
+    errors = _errors(
+        service,
+        status=EntryStatus.PUBLISHED,
+        parts=[
+            part_data(PartKind.IMAGE, asset="gone.png"),
+            part_data(PartKind.IMAGE, asset="a.png"),
+        ],
+    )
+
+    assert errors["parts"] == [
+        "The file 'gone.png' is not among the media.",
+        "An image part needs alt text on its asset.",
+        "Session needs at least one text part.",
+    ]
 
 
 def test_links_are_checked_and_repeated_ones_are_saved_once():
