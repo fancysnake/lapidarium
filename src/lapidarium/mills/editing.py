@@ -1,13 +1,12 @@
 """The entries as the content panel lists and edits them, drafts among them."""
 
 from collections import defaultdict
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, override
 
 from lapidarium.mills.catalogue import page_of
 from lapidarium.mills.metadata import fit_metadata, validate_metadata
 from lapidarium.mills.schema import label_key, slug_errors
 from lapidarium.pacts.content import (
-    BUILTIN_DEFAULTS,
     CONTAINER_ROLES,
     LONG_LENGTH,
     ROLE_REQUIRED,
@@ -19,6 +18,7 @@ from lapidarium.pacts.content import (
     PartKind,
     RelationEndDTO,
     RelationRole,
+    clear_unused_builtins,
     unused_builtins,
 )
 from lapidarium.pacts.editing import (
@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from lapidarium.pacts.content import (
-        BuiltinValues,
+        EntryData,
         EntryDTO,
         EntryRepositoryProtocol,
         EntryTypeDTO,
@@ -204,13 +204,6 @@ def _clean_metadata(
     return {}
 
 
-def _used_builtins(data: EntryEditData, role: TypeRole) -> BuiltinValues:
-    """Return the role-dependent built-ins, those the role does not use left empty."""
-    values = cast("Mapping[str, object]", data)
-    kept = {key: values[key] for key in BUILTIN_DEFAULTS}
-    return cast("BuiltinValues", {**kept, **unused_builtins(role)})
-
-
 def _title(entry: EntryDTO) -> str:
     return entry.title
 
@@ -305,7 +298,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
             taken={s for t, s in entries if t == type_key and s != slug},
             errors=errors,
         )
-        builtins = self._check_values(data, entry_type.role, errors=errors)
+        self._check_values(data, entry_type.role, errors=errors)
         metadata = _clean_metadata(entry_type, data, errors=errors)
         if any(not link["platform"] or not link["url"] for link in data["syndication"]):
             errors["syndication"].append(
@@ -345,36 +338,34 @@ class EntryEditorService(EntryEditorServiceProtocol):
         with self._transaction.atomic():
             if slug and slug != new_slug:
                 self._entries.rename(type_key, slug, to=new_slug)
-            self._entries.save(
-                {
-                    **data,
-                    **builtins,
-                    "type": type_key,
-                    "slug": new_slug,
-                    "metadata": metadata,
-                    "relations": relations,
-                    "created_at": None,
-                    "updated_at": None,
-                }
-            )
+            record: EntryData = {
+                **data,
+                "type": type_key,
+                "slug": new_slug,
+                "metadata": metadata,
+                "relations": relations,
+                "created_at": None,
+                "updated_at": None,
+            }
+            clear_unused_builtins(record, entry_type.role)
+            self._entries.save(record)
             self._entries.set_relations(type_key, new_slug, relations=relations)
         return new_slug
 
     def _check_values(
         self, data: EntryEditData, role: TypeRole, *, errors: _Errors
-    ) -> BuiltinValues:
-        """Check the summary and the built-ins of the role; return the built-ins."""
+    ) -> None:
+        """Check the summary and the built-ins of the role."""
         complete = data["status"].complete
         if complete and not data["summary"].strip():
             errors["summary"].append(
                 Message(gettext_noop("A published entry needs a summary."))
             )
-        builtins = _used_builtins(data, role)
+        values: Mapping[str, object] = {**data, **unused_builtins(role)}
         for key, message in self._schema.check_builtins(
-            role, builtins, complete=complete
+            role, values, complete=complete
         ).items():
             errors[key].append(message)
-        return builtins
 
     @staticmethod
     def _slug(
