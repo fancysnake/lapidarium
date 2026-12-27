@@ -1,4 +1,4 @@
-# Project tasks. Python format/lint/test tasks live in python_tasks.toml.
+# Project tasks. Python format/lint/test tasks come from shared-configs' python.toml.
 
 [dj]
 description = "Run any django-admin subcommand against the dev settings"
@@ -25,14 +25,6 @@ arg "<environment>" help="Target environment" {
 arg "[dc_args]" var=#true double_dash="optional"
 '''
 run = 'docker compose -f docker/compose/{{ usage.environment }}.yaml {{arg(name="dc_args")}}'
-
-[update]
-description = "Update all dependencies: mise tools, pip, Poetry packages"
-run = [
-    "mise upgrade --bump --exclude python --minimum-release-age=7d",
-    "mise install",
-    { task = "dep:upgrade:py" },
-]
 
 [check]
 description = "Format, then lint (autofix where the tool can)"
@@ -65,7 +57,7 @@ run = [
     "mutmut run",
     "report=$(mutmut results) && ! printf '%s' \"$report\" | grep -Ev ': timeout$'",
 ]
-env = { _.file = 'env/test.env' }
+env = { _.file = "{{ env.TEST_ENV_FILE }}" }
 
 ["i18n:make"]
 description = "Extract UI strings into the pl and en catalogs"
