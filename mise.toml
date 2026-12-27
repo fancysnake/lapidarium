@@ -16,12 +16,16 @@ python = "3.14.7"
 _.python.venv = { path = ".venv", create = true }
 _.file = "env/development.env"
 PYTHONPATH = "src"
-# Consumed by python_tasks.toml (vendored from shared-configs).
+# Consumed by shared-configs' python.toml.
 PACKAGE = "lapidarium"
 SRC_PATHS = "src"
 TEST_PATHS = "tests"
 SCRIPT_PATHS = ""
 TOML_PATHS = "*.toml .taplo.toml docker/*.toml"
+TEST_ENV_FILE = "{{ config_root }}/env/test.env"
 
 [task_config]
-includes = ["tasks.toml", "python_tasks.toml"]
+includes = [
+    "tasks.toml",
+    "git::https://github.com/fancysnake/shared-configs.git//python.toml?ref=71c2c45d7d8e1536acbe357ee7c4c821b306d786",
+]
