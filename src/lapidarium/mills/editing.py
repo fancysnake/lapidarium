@@ -1,13 +1,12 @@
 """The entries as the content panel lists and edits them, drafts among them."""
 
 from collections import defaultdict
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, override
 
 from lapidarium.mills.catalogue import page_of
 from lapidarium.mills.metadata import fit_metadata, validate_metadata
 from lapidarium.mills.schema import label_key, slug_errors
 from lapidarium.pacts.content import (
-    BUILTIN_DEFAULTS,
     CONTAINER_ROLES,
     LONG_LENGTH,
     ROLE_REQUIRED,
@@ -19,7 +18,7 @@ from lapidarium.pacts.content import (
     PartKind,
     RelationEndDTO,
     RelationRole,
-    unused_builtins,
+    used_builtins,
 )
 from lapidarium.pacts.editing import (
     LINK_NAMES,
@@ -204,13 +203,6 @@ def _clean_metadata(
     return {}
 
 
-def _used_builtins(data: EntryEditData, role: TypeRole) -> BuiltinValues:
-    """Return the role-dependent built-ins, those the role does not use left empty."""
-    values = cast("Mapping[str, object]", data)
-    kept = {key: values[key] for key in BUILTIN_DEFAULTS}
-    return cast("BuiltinValues", {**kept, **unused_builtins(role)})
-
-
 def _title(entry: EntryDTO) -> str:
     return entry.title
 
@@ -369,7 +361,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
             errors["summary"].append(
                 Message(gettext_noop("A published entry needs a summary."))
             )
-        builtins = _used_builtins(data, role)
+        builtins = used_builtins(data, role)
         for key, message in self._schema.check_builtins(
             role, builtins, complete=complete
         ).items():

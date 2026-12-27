@@ -317,6 +317,13 @@ def unused_builtins(role: TypeRole) -> Mapping[str, str | bool | None]:
     return {key: empty for key, empty in BUILTIN_DEFAULTS.items() if key not in used}
 
 
+def used_builtins(data: BuiltinValues, role: TypeRole) -> BuiltinValues:
+    """Return the role-dependent built-ins, those the role does not use left empty."""
+    values = cast("Mapping[str, object]", data)
+    kept = {key: values[key] for key in BUILTIN_DEFAULTS}
+    return cast("BuiltinValues", {**kept, **unused_builtins(role)})
+
+
 class EntryContentData(BuiltinValues):
     """What an entry holds, whoever writes it; its metadata is left to the writer."""
 
