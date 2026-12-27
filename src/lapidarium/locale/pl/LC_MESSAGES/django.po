@@ -1292,8 +1292,8 @@ msgstr "Podgląd pokazuje, co zmiana zrobi z wpisami, zanim cokolwiek zostanie z
 msgid "Back to Structure"
 msgstr "Wróć do Struktury"
 
-msgid "Visitors in dark mode see this colour. The engine derives it from the saved colour."
-msgstr "Ten kolor widzą odwiedzający w trybie ciemnym. Silnik wylicza go z zapisanego koloru."
+msgid "Visitors in dark mode see this colour."
+msgstr "Ten kolor widzą odwiedzający w trybie ciemnym."
 
 msgid "The theme has no dark scheme."
 msgstr "Motyw nie ma trybu ciemnego."

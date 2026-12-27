@@ -5,7 +5,6 @@ from http import HTTPStatus
 import pytest
 from django.contrib.auth import get_user_model
 
-from lapidarium import inits
 from lapidarium.links.db.django.models import Entry, EntryType
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media_root")]
@@ -101,14 +100,8 @@ def test_the_change_form_opens_on_the_settings_of_the_type(site):
     assert "I agree to these effects" not in response.text
 
 
-def test_the_change_form_shows_the_dark_colour_of_the_saved_colour(
-    *, site, settings, monkeypatch, layered_theme
-):
-    settings.THEME_STATIC_DIRS = (
-        ("themes/base", settings.ENGINE_THEMES / "base"),
-        ("themes/dusk", layered_theme),
-    )
-    monkeypatch.setattr(inits, "PROCESS", inits.Process())
+@pytest.mark.usefixtures("dusk")
+def test_the_change_form_shows_the_dark_colour_of_the_previewed_colour(site):
     site.force_login(get_user_model().objects.create_superuser("c", password="pw"))
 
     response = site.post(
@@ -116,8 +109,9 @@ def test_the_change_form_shows_the_dark_colour_of_the_saved_colour(
     )
 
     assert response.status_code == HTTPStatus.OK
-    assert response.context["dark_colour"] == "#997bbd"
-    assert 'style="--swatch: #997bbd"' in response.text
+    assert response.context["dark_colour"] == "#52966e"
+    assert ">#52966e</span>" in response.text
+    assert 'style="--type-color: #52966e"' in response.text
     assert "The theme has no dark scheme." not in response.text
 
 

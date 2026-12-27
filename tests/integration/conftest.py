@@ -1,5 +1,6 @@
 import pytest
 
+from lapidarium import inits
 from lapidarium.inits import Services
 from lapidarium.links.db.django.models import Maintenance
 
@@ -16,6 +17,16 @@ def live_site_db_fixture(django_db_setup, django_db_blocker):
 def media_root_fixture(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path / "media"
     return settings.MEDIA_ROOT
+
+
+@pytest.fixture(name="dusk")
+def dusk_fixture(*, settings, monkeypatch, layered_theme):
+    """Switch to the layered dark theme and rebuild the cached process."""
+    settings.THEME_STATIC_DIRS = (
+        ("themes/base", settings.ENGINE_THEMES / "base"),
+        ("themes/dusk", layered_theme),
+    )
+    monkeypatch.setattr(inits, "PROCESS", inits.Process())
 
 
 @pytest.fixture(name="layered_theme")

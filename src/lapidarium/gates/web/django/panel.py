@@ -225,12 +225,13 @@ def panel_change(request: RootRequest, key: str) -> HttpResponse:
         else:
             if change is None:
                 return HttpResponseRedirect(reverse("panel_structure") + "?changed=1")
+    shown = change.entry_type if change else entry_type
     return render_page(
         request,
         "lapidarium/pages/panel_change.html",
         section="structure",
         entry_type=entry_type,
-        dark_colour=request.services.schema.derive_dark_colour(entry_type.colour),
+        dark_colour=request.services.schema.derive_dark_colour(shown.colour),
         form=form,
         change=change,
         in_use=in_use,

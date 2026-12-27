@@ -376,9 +376,8 @@ body { line-height: 1.45; }
 .mechanic__name { flex: 1 1 240px; max-width: 320px; margin: 0; font: 650 1.625rem/1.15 var(--font-display); letter-spacing: -0.01em; }
 .mechanic__body { flex: 999 1 520px; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 
-.type-row__swatch { flex: 0 0 14px; height: 14px; border-radius: 4px; background: var(--type-color); }
+.swatch { flex: 0 0 14px; height: 14px; border-radius: 4px; background: var(--type-color); }
 .dark-colour { display: flex; align-items: center; gap: var(--space-2); }
-.dark-colour__swatch { flex: 0 0 14px; height: 14px; border-radius: 4px; background: var(--swatch); }
 .type-row__name { flex: 0 1 11rem; font-size: 1.0625rem; }
 .type-row__route { flex: 0 1 10rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
 .type-row__links { flex: 1 1 10rem; display: flex; flex-wrap: wrap; gap: 0 var(--space-4); color: var(--color-text-muted); }

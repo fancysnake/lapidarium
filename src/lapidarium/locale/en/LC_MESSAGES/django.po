@@ -1286,7 +1286,7 @@ msgstr ""
 msgid "Back to Structure"
 msgstr ""
 
-msgid "Visitors in dark mode see this colour. The engine derives it from the saved colour."
+msgid "Visitors in dark mode see this colour."
 msgstr ""
 
 msgid "The theme has no dark scheme."

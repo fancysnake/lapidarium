@@ -13,15 +13,6 @@ from lapidarium.gates.web.django.checks import theme_check
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media_root")]
 
 
-@pytest.fixture(name="dusk")
-def dusk_fixture(*, settings, monkeypatch, layered_theme):
-    settings.THEME_STATIC_DIRS = (
-        ("themes/base", settings.ENGINE_THEMES / "base"),
-        ("themes/dusk", layered_theme),
-    )
-    monkeypatch.setattr(inits, "PROCESS", inits.Process())
-
-
 @pytest.fixture(name="bare_theme")
 def bare_theme_fixture(*, settings, monkeypatch, tmp_path):
     """Use a theme that sets only a brand too pale to read, and no engine."""

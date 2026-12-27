@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 import lapidarium
-from lapidarium import inits
 from lapidarium.links.db.django.models import EntryType
 from tests.factories import admin_errors, admin_inline
 
@@ -208,15 +207,8 @@ def test_type_change_has_no_dark_colour_without_a_dark_scheme(admin):
     assert field.contents() == "—"
 
 
-def test_type_change_shows_the_derived_dark_colour(
-    *, admin, settings, monkeypatch, layered_theme
-):
-    settings.THEME_STATIC_DIRS = (
-        ("themes/base", settings.ENGINE_THEMES / "base"),
-        ("themes/dusk", layered_theme),
-    )
-    monkeypatch.setattr(inits, "PROCESS", inits.Process())
-
+@pytest.mark.usefixtures("dusk")
+def test_type_change_shows_the_derived_dark_colour(admin):
     response = admin.get(f"{TYPES}{_talk().pk}/change/")
 
     field = _readonly(response, "dark_colour")

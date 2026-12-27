@@ -26,10 +26,10 @@
         <span class="label">{% translate "Dark-scheme colour" %}</span>
         {% if dark_colour %}
           <span class="dark-colour">
-            <span class="dark-colour__swatch" style="--swatch: {{ dark_colour }}" aria-hidden="true"></span>
+            <span class="swatch" style="--type-color: {{ dark_colour }}" aria-hidden="true"></span>
             <span translate="no">{{ dark_colour }}</span>
           </span>
-          <small>{% translate "Visitors in dark mode see this colour. The engine derives it from the saved colour." %}</small>
+          <small>{% translate "Visitors in dark mode see this colour." %}</small>
         {% else %}
           <small>{% translate "The theme has no dark scheme." %}</small>
         {% endif %}
