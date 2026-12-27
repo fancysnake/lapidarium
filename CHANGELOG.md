@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The panel's type settings show the colour the type gets in the theme's dark
+  scheme, or say that the theme has none.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
