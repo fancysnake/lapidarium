@@ -248,8 +248,9 @@ import that changes it fails. For a different role, create a new type.
 | Icon | a [Material Symbols](https://fonts.google.com/icons) name, used in the admin sidebar only |
 | In menu | whether the type appears in the site menu |
 
-The admin refuses a colour that does not read, and shows the colour the dark
-scheme will use, lightened where the dark background needs it.
+The admin refuses a colour that does not read. The admin and the panel's type
+settings show the colour the dark scheme will use, lightened where the dark
+background needs it.
 
 ### Parts
 

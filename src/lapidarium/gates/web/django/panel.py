@@ -230,6 +230,7 @@ def panel_change(request: RootRequest, key: str) -> HttpResponse:
         "lapidarium/pages/panel_change.html",
         section="structure",
         entry_type=entry_type,
+        dark_colour=request.services.schema.derive_dark_colour(entry_type.colour),
         form=form,
         change=change,
         in_use=in_use,

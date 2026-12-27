@@ -80,8 +80,8 @@ Type colour is drawn on `--color-bg`, on the tint and on `--color-surface`.
 The admin checks each colour against the light ones. When the theme sets
 dark tokens, the engine lightens each colour that would not read on the dark
 `--color-bg`, its dark tint or the dark `--color-surface`, and sets that as
-`--type-color` in the dark scheme. The type's admin page shows the derived
-colour. A dark scheme keeps the light `--color-surface` unless it sets its own.
+`--type-color` in the dark scheme. The type's admin page and its settings in
+the panel show the derived colour. A dark scheme keeps the light `--color-surface` unless it sets its own.
 Components read only `--type-color` and `--type-tint`, so a door, a card, a
 menu item and a what's-new line all take the colour of their type.
 

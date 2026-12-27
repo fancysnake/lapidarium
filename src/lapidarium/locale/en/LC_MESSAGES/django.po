@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: lapidarium\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:20+0100\n"
+"POT-Creation-Date: 2026-12-27 21:09+0100\n"
 "PO-Revision-Date: 2026-10-14 12:00+0200\n"
 "Last-Translator: lapidarium\n"
 "Language-Team: English\n"
@@ -800,13 +800,13 @@ msgstr ""
 msgid "Slug"
 msgstr ""
 
-msgid "A published entry needs a summary."
-msgstr ""
-
 msgid "Give both the platform and the address, or neither."
 msgstr ""
 
 msgid "Published entries link here. Unlink them first, or keep this entry published."
+msgstr ""
+
+msgid "A published entry needs a summary."
 msgstr ""
 
 msgid "Another entry of this type uses this address."
@@ -1284,6 +1284,12 @@ msgid "Preview shows what a change does to the entries before anything is saved.
 msgstr ""
 
 msgid "Back to Structure"
+msgstr ""
+
+msgid "Visitors in dark mode see this colour. The engine derives it from the saved colour."
+msgstr ""
+
+msgid "The theme has no dark scheme."
 msgstr ""
 
 msgid "Fields"
