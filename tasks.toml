@@ -26,10 +26,6 @@ arg "[dc_args]" var=#true double_dash="optional"
 '''
 run = 'docker compose -f docker/compose/{{ usage.environment }}.yaml {{arg(name="dc_args")}}'
 
-[update]
-description = "Update all dependencies: mise tools, pip, Poetry packages"
-run = { task = "dep:upgrade:py" }
-
 [check]
 description = "Format, then lint (autofix where the tool can)"
 run = [{ task = "format:py" }, { task = "lint:py" }]
@@ -61,7 +57,7 @@ run = [
     "mutmut run",
     "report=$(mutmut results) && ! printf '%s' \"$report\" | grep -Ev ': timeout$'",
 ]
-env = { _.file = 'env/test.env' }
+env = { _.file = "{{ env.TEST_ENV_FILE }}" }
 
 ["i18n:make"]
 description = "Extract UI strings into the pl and en catalogs"
