@@ -516,7 +516,9 @@ def test_detail_unknown_slug_is_not_found():
 
 def test_detail_list_only_types_have_no_detail_page():
     meme = type_dto("meme", route="memes", has_detail_page=False)
-    service, _ = _service(types=[meme], entries=[entry_dto("x", "meme")])
+    service, _ = _service(
+        types=[meme], entries=[entry_dto("x", "meme", has_detail_page=False)]
+    )
 
     with pytest.raises(NotFoundError):
         service.detail("memes", "x")

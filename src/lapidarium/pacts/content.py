@@ -508,6 +508,17 @@ class EntryDTO(BaseModel):
     created_at: dt.datetime
     updated_at: dt.datetime
 
+    @property
+    def ref(self) -> EntryRefDTO:
+        return EntryRefDTO(
+            type_key=self.type_key,
+            route=self.route,
+            has_detail_page=self.has_detail_page,
+            slug=self.slug,
+            title=self.title,
+            status=self.status,
+        )
+
 
 class ShowcaseDTO(BaseModel):
     """Entries the owner picked by hand, in order, drafts among them."""

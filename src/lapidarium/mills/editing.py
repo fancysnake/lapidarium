@@ -3,7 +3,7 @@
 from collections import defaultdict
 from typing import TYPE_CHECKING, override
 
-from lapidarium.mills.catalogue import page_of, ref_of
+from lapidarium.mills.catalogue import page_of
 from lapidarium.mills.metadata import fit_metadata, validate_metadata
 from lapidarium.mills.schema import label_key, slug_errors
 from lapidarium.pacts.content import (
@@ -275,7 +275,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
             required=required,
             recommended=recommended,
             targets={
-                role: tuple(ref_of(e) for e in sorted(found, key=_title))
+                role: tuple(e.ref for e in sorted(found, key=_title))
                 for role, found in targets.items()
             },
         )

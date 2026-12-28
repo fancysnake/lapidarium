@@ -154,13 +154,11 @@ def type_dto(key="session", *, fields=(), **overrides):
     )
 
 
-def ref_dto(
-    slug, type_key="session", *, status=EntryStatus.PUBLISHED, has_detail_page=True
-):
+def ref_dto(slug, type_key="session", *, status=EntryStatus.PUBLISHED):
     return EntryRefDTO(
         type_key=type_key,
         route=f"{type_key}s",
-        has_detail_page=has_detail_page,
+        has_detail_page=True,
         slug=slug,
         title=slug.title(),
         status=status,
