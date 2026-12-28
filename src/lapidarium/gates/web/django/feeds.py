@@ -24,11 +24,7 @@ def rss(request: RootRequest) -> HttpResponse:
     )
     for item in request.services.catalogue.whats_new():
         link = (
-            request.build_absolute_uri(
-                entry_path(
-                    site.types, type_key=item.entry.type_key, slug=item.entry.slug
-                )
-            )
+            request.build_absolute_uri(entry_path(item.entry))
             if item.entry
             else item.url
         )
@@ -55,11 +51,7 @@ def ical_feed(request: RootRequest) -> HttpResponse:
             summary=card.entry.title,
             description=card.entry.summary,
             location=card.entry.location,
-            url=request.build_absolute_uri(
-                entry_path(
-                    site.types, type_key=card.entry.type_key, slug=card.entry.slug
-                )
-            ),
+            url=request.build_absolute_uri(entry_path(card.entry)),
         )
         for card in request.services.catalogue.upcoming()
         if card.entry.start_at

@@ -421,12 +421,16 @@ def test_showcases_read_back_in_the_order_saved():
             entries=(
                 EntryRefDTO(
                     type_key="song",
+                    route="piosenki",
+                    has_detail_page=True,
                     slug="ballada-o-losiu",
                     title="Ballada o łosiu",
                     status=EntryStatus.PUBLISHED,
                 ),
                 EntryRefDTO(
                     type_key="session",
+                    route="sesje",
+                    has_detail_page=True,
                     slug="bal-w-zamku",
                     title="Bal w zamku Ravenloft",
                     status=EntryStatus.PUBLISHED,

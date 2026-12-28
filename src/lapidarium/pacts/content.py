@@ -458,6 +458,8 @@ class EntryRefDTO(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     type_key: str
+    route: str
+    has_detail_page: bool
     slug: str
     title: str
     status: EntryStatus
@@ -481,6 +483,8 @@ class EntryDTO(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     type_key: str
+    route: str
+    has_detail_page: bool
     slug: str
     title: str
     summary: str
@@ -503,6 +507,17 @@ class EntryDTO(BaseModel):
     syndication: tuple[SyndicationLinkDTO, ...]
     created_at: dt.datetime
     updated_at: dt.datetime
+
+    @property
+    def ref(self) -> EntryRefDTO:
+        return EntryRefDTO(
+            type_key=self.type_key,
+            route=self.route,
+            has_detail_page=self.has_detail_page,
+            slug=self.slug,
+            title=self.title,
+            status=self.status,
+        )
 
 
 class ShowcaseDTO(BaseModel):

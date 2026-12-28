@@ -178,6 +178,8 @@ def asset_dto(asset: MediaAsset) -> MediaAssetDTO:
 def _entry_ref(entry: Entry) -> EntryRefDTO:
     return EntryRefDTO(
         type_key=entry.type.key,
+        route=entry.type.route,
+        has_detail_page=entry.type.has_detail_page,
         slug=entry.slug,
         title=entry.title,
         status=EntryStatus(entry.status),
@@ -187,6 +189,8 @@ def _entry_ref(entry: Entry) -> EntryRefDTO:
 def _entry_dto(entry: Entry) -> EntryDTO:
     return EntryDTO(
         type_key=entry.type.key,
+        route=entry.type.route,
+        has_detail_page=entry.type.has_detail_page,
         slug=entry.slug,
         title=entry.title,
         summary=entry.summary,

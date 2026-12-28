@@ -5,14 +5,11 @@ from typing import TYPE_CHECKING
 from django.urls import reverse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-    from lapidarium.pacts.content import EntryTypeDTO
+    from lapidarium.pacts.content import EntryDTO, EntryRefDTO
 
 
-def entry_path(types: Iterable[EntryTypeDTO], *, type_key: str, slug: str) -> str:
+def entry_path(entry: EntryDTO | EntryRefDTO) -> str:
     """Path of an entry's page, or of its place on the list for list-only types."""
-    entry_type = next(t for t in types if t.key == type_key)
-    if entry_type.has_detail_page:
-        return reverse("detail", kwargs={"route": entry_type.route, "slug": slug})
-    return reverse("listing", kwargs={"route": entry_type.route}) + f"#{slug}"
+    if entry.has_detail_page:
+        return reverse("detail", kwargs={"route": entry.route, "slug": entry.slug})
+    return reverse("listing", kwargs={"route": entry.route}) + f"#{entry.slug}"

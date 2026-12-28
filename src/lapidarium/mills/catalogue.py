@@ -21,7 +21,6 @@ from lapidarium.pacts.catalogue import (
 from lapidarium.pacts.content import (
     TIMELINE_ROLES,
     DoorPick,
-    EntryRefDTO,
     FieldKind,
     Layout,
     ListFilter,
@@ -49,6 +48,7 @@ if TYPE_CHECKING:
     from lapidarium.pacts.catalogue import ExternalItemRepositoryProtocol
     from lapidarium.pacts.content import (
         EntryDTO,
+        EntryRefDTO,
         EntryRepositoryProtocol,
         EntryTypeDTO,
         EntryTypeRepositoryProtocol,
@@ -88,12 +88,6 @@ def when(entry: EntryDTO) -> dt.date | None:
 
 def _key(entry: EntryDTO) -> _Key:
     return entry.type_key, entry.slug
-
-
-def _ref(entry: EntryDTO) -> EntryRefDTO:
-    return EntryRefDTO(
-        type_key=entry.type_key, slug=entry.slug, title=entry.title, status=entry.status
-    )
 
 
 def _age(entry: EntryDTO) -> tuple[dt.date, dt.datetime]:
@@ -220,7 +214,7 @@ class Catalogue:
         ]
 
     def targets(self, entry: EntryDTO, role: str) -> tuple[EntryRefDTO, ...]:
-        return tuple(_ref(target) for target in self.linked(entry, role))
+        return tuple(target.ref for target in self.linked(entry, role))
 
     def contents(self, entry: EntryDTO) -> list[EntryDTO]:
         """Return the entries that are part of `entry`."""
@@ -413,7 +407,7 @@ class CatalogueService(CatalogueServiceProtocol):
             panel=catalogue.facts(
                 entry, (f for f in entry_type.fields if f.show_in_metadata_panel)
             ),
-            containers=tuple(_ref(container) for container in containers),
+            containers=tuple(container.ref for container in containers),
             contents=catalogue.cards(newest_first(catalogue.contents(entry))),
             related=catalogue.cards(_unique(related, besides=entry)),
             siblings=catalogue.cards(
@@ -437,7 +431,7 @@ class CatalogueService(CatalogueServiceProtocol):
                 title=entry.title,
                 type_key=entry.type_key,
                 type_label=catalogue.types[entry.type_key].label,
-                entry=_ref(entry),
+                entry=entry.ref,
                 url="",
             )
             for entry in catalogue.entries

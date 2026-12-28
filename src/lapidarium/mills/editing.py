@@ -10,7 +10,6 @@ from lapidarium.pacts.content import (
     CONTAINER_ROLES,
     LONG_LENGTH,
     ROLE_REQUIRED,
-    EntryRefDTO,
     EntryStatus,
     FieldKind,
     MetadataValidationError,
@@ -140,12 +139,6 @@ class EditingService(EditingServiceProtocol):
             published=published,
             drafts=total - published,
         )
-
-
-def _ref(entry: EntryDTO) -> EntryRefDTO:
-    return EntryRefDTO(
-        type_key=entry.type_key, slug=entry.slug, title=entry.title, status=entry.status
-    )
 
 
 def _linked_from_published(
@@ -282,7 +275,7 @@ class EntryEditorService(EntryEditorServiceProtocol):
             required=required,
             recommended=recommended,
             targets={
-                role: tuple(_ref(e) for e in sorted(found, key=_title))
+                role: tuple(e.ref for e in sorted(found, key=_title))
                 for role, found in targets.items()
             },
         )
