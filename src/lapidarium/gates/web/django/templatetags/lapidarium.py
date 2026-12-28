@@ -22,14 +22,10 @@ if TYPE_CHECKING:
 
     from django.template.context import Context
 
-    from lapidarium.pacts.content import EntryDTO, EntryRefDTO
-
 register = template.Library()
 
 
-@register.simple_tag(takes_context=True)
-def entry_url(context: Context, entry: EntryDTO | EntryRefDTO) -> str:
-    return entry_path(context["site"].types, type_key=entry.type_key, slug=entry.slug)
+register.simple_tag(entry_path, name="entry_url")
 
 
 @register.simple_tag(takes_context=True)

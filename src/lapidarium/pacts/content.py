@@ -458,6 +458,8 @@ class EntryRefDTO(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     type_key: str
+    route: str
+    has_detail_page: bool
     slug: str
     title: str
     status: EntryStatus
@@ -481,6 +483,8 @@ class EntryDTO(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     type_key: str
+    route: str
+    has_detail_page: bool
     slug: str
     title: str
     summary: str

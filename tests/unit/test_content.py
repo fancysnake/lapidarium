@@ -79,10 +79,17 @@ def _type_dto():
 
 def _entry_dto():
     container = EntryRefDTO(
-        type_key="project", slug="saga", title="Saga", status="published"
+        type_key="project",
+        route="projects",
+        has_detail_page=True,
+        slug="saga",
+        title="Saga",
+        status="published",
     )
     return EntryDTO(
         type_key="session",
+        route="sessions",
+        has_detail_page=True,
         slug="moose",
         title="Moose",
         summary="One sentence.",
@@ -300,7 +307,14 @@ def test_export_keeps_exactly_the_builtins_the_role_uses(repos, role):
 
 
 def test_export_refuses_a_published_link_to_a_draft(repos):
-    draft = EntryRefDTO(type_key="session", slug="draft", title="D", status="draft")
+    draft = EntryRefDTO(
+        type_key="session",
+        route="sessions",
+        has_detail_page=True,
+        slug="draft",
+        title="D",
+        status="draft",
+    )
     entry = _entry_dto()
     repos.entries.list_published.return_value = [
         entry.model_copy(
