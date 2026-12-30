@@ -12,9 +12,10 @@ from lapidarium.pacts.content import (
     PartKind,
     TypeRole,
 )
-from lapidarium.pacts.editing import EntryValidationError
+from lapidarium.pacts.editing import EntryChangedError, EntryValidationError
 from tests.factories import (
     FILLED_BUILTINS,
+    NOW,
     entry_data,
     entry_dto,
     field_dto,
@@ -69,6 +70,9 @@ def _data(**overrides):
     return entry_data(slug=merged.pop("slug", ""), **merged)
 
 
+VERSION = _service([entry_dto()])[0].form("session", "moose").version
+
+
 def _link(role, slug, *, type_key="session"):
     return {"role": role, "target_type": type_key, "target_slug": slug}
 
@@ -76,7 +80,7 @@ def _link(role, slug, *, type_key="session"):
 def _errors(service, stored="", **overrides):
     """Return what saving over the entry at `stored` refuses; blank makes a new one."""
     with pytest.raises(EntryValidationError) as caught:
-        service.save("session", stored, data=_data(**overrides))
+        service.save("session", stored, data=_data(**overrides), version=VERSION)
     return {key: [str(m) for m in msgs] for key, msgs in caught.value.errors.items()}
 
 
@@ -176,14 +180,14 @@ def test_an_unknown_type_or_entry_is_not_found():
     with pytest.raises(NotFoundError, match=r"^session/elk$"):
         service.form("session", "elk")
     with pytest.raises(NotFoundError, match=r"^session/elk$"):
-        service.save("session", "elk", data=_data())
+        service.save("session", "elk", data=_data(), version=VERSION)
 
 
 def test_a_new_entry_takes_a_free_slug_made_from_its_title():
     taken = [entry_dto("moose-in-space"), entry_dto("moose-in-space-2")]
     service, entries = _service(taken)
 
-    slug = service.save("session", "", data=_data())
+    slug = service.save("session", "", data=_data(), version=VERSION)
 
     assert slug == "moose-in-space-3"
     saved = entries.save.call_args.args[0]
@@ -200,7 +204,7 @@ def test_a_free_slug_made_from_a_long_title_fits_the_address_limit():
     title = "a" * 255
     service, _ = _service([entry_dto(title)])
 
-    slug = service.save("session", "", data=_data(title=title))
+    slug = service.save("session", "", data=_data(title=title), version=VERSION)
 
     assert slug == "a" * 253 + "-2"
 
@@ -208,7 +212,7 @@ def test_a_free_slug_made_from_a_long_title_fits_the_address_limit():
 def test_a_title_that_grows_in_latin_letters_still_fits_the_address_limit():
     service, entries = _service()
 
-    slug = service.save("session", "", data=_data(title="ﬁ" * 255))
+    slug = service.save("session", "", data=_data(title="ﬁ" * 255), version=VERSION)
 
     assert slug == "fi" * 127 + "f"
     assert entries.save.call_args.args[0]["slug"] == slug
@@ -236,10 +240,13 @@ def test_an_asked_slug_must_be_a_free_slug():
 def test_an_entry_keeps_its_slug_or_is_renamed_before_it_is_saved():
     service, entries = _service([entry_dto("moose")])
 
-    assert service.save("session", "moose", data=_data()) == "moose"
+    assert service.save("session", "moose", data=_data(), version=VERSION) == "moose"
     entries.rename.assert_not_called()
 
-    assert service.save("session", "moose", data=_data(slug="elk")) == "elk"
+    assert (
+        service.save("session", "moose", data=_data(slug="elk"), version=VERSION)
+        == "elk"
+    )
     entries.rename.assert_called_once_with("session", "moose", to="elk")
     assert entries.save.call_args.args[0]["slug"] == "elk"
 
@@ -248,7 +255,12 @@ def test_an_entry_keeps_its_slug_or_is_renamed_before_it_is_saved():
 def test_save_keeps_exactly_the_builtins_the_role_uses(role):
     service, entries = _service(types=[type_dto("thing", role=role)])
 
-    service.save("thing", "", data=_data(metadata={}, parts=[], **FILLED_BUILTINS))
+    service.save(
+        "thing",
+        "",
+        data=_data(metadata={}, parts=[], **FILLED_BUILTINS),
+        version=VERSION,
+    )
 
     saved = entries.save.call_args.args[0]
     assert {key: saved[key] for key in BUILTIN_DEFAULTS} == kept_builtins(role)
@@ -331,7 +343,7 @@ def test_links_are_checked_and_repeated_ones_are_saved_once():
     }
 
     twice = [_link("song", "ballad", type_key="song")] * 2
-    service.save("session", "moose", data=_data(relations=twice))
+    service.save("session", "moose", data=_data(relations=twice), version=VERSION)
 
     entries.set_relations.assert_called_once_with(
         "session", "moose", relations=twice[:1]
@@ -357,7 +369,7 @@ def test_a_container_cannot_become_part_of_what_it_holds():
     )
 
     with pytest.raises(EntryValidationError) as caught:
-        service.save("project", "outer", data=data)
+        service.save("project", "outer", data=data, version=VERSION)
 
     assert caught.value.errors == {
         "relations": ["Inner: That makes a loop of containers."]
@@ -379,7 +391,7 @@ def test_an_entry_published_ones_link_to_stays_published():
             )
         ]
     }
-    assert service.save("session", "elk", data=_data()) == "elk"
+    assert service.save("session", "elk", data=_data(), version=VERSION) == "elk"
 
 
 def test_delete_removes_the_entry():
@@ -412,7 +424,9 @@ def test_a_draft_may_lack_what_its_type_requires():
     )
     service, entries = _service(types=[needs_song, SONG])
 
-    slug = service.save("session", "", data=_data(summary="", metadata={}, parts=[]))
+    slug = service.save(
+        "session", "", data=_data(summary="", metadata={}, parts=[]), version=VERSION
+    )
 
     assert slug == "moose-in-space"
     saved = entries.save.call_args.args[0]
@@ -442,11 +456,32 @@ def test_a_draft_of_a_calendar_type_may_lack_its_start():
     event = type_dto("event", role=TypeRole.CALENDAR)
     service, entries = _service(types=[event])
 
-    service.save("event", "", data=_data(metadata={}, parts=[]))
+    service.save("event", "", data=_data(metadata={}, parts=[]), version=VERSION)
 
     assert entries.save.call_args.args[0]["start_at"] is None
     with pytest.raises(EntryValidationError) as caught:
         service.save(
-            "event", "", data=_data(status=EntryStatus.PUBLISHED, metadata={}, parts=[])
+            "event",
+            "",
+            data=_data(status=EntryStatus.PUBLISHED, metadata={}, parts=[]),
+            version=VERSION,
         )
     assert caught.value.errors == {"start_at": ["This field is required."]}
+
+
+def test_a_save_from_a_form_older_than_the_entry_is_refused():
+    service, entries = _service([entry_dto("moose")])
+
+    for version in ("", "2000-01-01T00:00:00+00:00"):
+        with pytest.raises(EntryChangedError):
+            service.save("session", "moose", data=_data(), version=version)
+
+    entries.save.assert_not_called()
+
+
+def test_the_version_of_a_form_follows_the_update_time_of_its_entry():
+    service, _ = _service([entry_dto("moose"), entry_dto("elk", updated_at=NOW)])
+
+    assert not service.form("session").version
+    assert service.form("session", "moose").version == VERSION
+    assert service.form("session", "elk").version != VERSION

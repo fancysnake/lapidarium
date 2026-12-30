@@ -34,6 +34,7 @@
     <div class="entry-layout">
       <form class="form panel-form entry-layout__form" method="post">
         {% csrf_token %}
+        {{ form.version }}
         {% if form.non_field_errors %}
           <div class="notice" role="alert">
             {% include "lapidarium/components/form-errors.html" with errors=form.non_field_errors %}

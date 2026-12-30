@@ -1,11 +1,13 @@
 """The content panel adds, changes and deletes entries with its own form."""
 
+import datetime as dt
 import re
 from http import HTTPStatus
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.utils import timezone
 
 from lapidarium.links.db.django.models import (
     Entry,
@@ -484,6 +486,42 @@ def test_links_are_added_and_removed(staff):
 
     assert response.status_code == HTTPStatus.FOUND
     assert not links.all().exists()
+
+
+def test_a_form_opened_before_another_save_is_refused(staff, monkeypatch):
+    entry = Entry.objects.get(slug="bal-w-zamku")
+    for name in "ABC":
+        SyndicationLink.objects.create(
+            entry=entry, platform=name, url=f"https://x.example/{name}"
+        )
+    first = staff.get("/panel/entries/session/bal-w-zamku/")
+    second = staff.get("/panel/entries/session/bal-w-zamku/")
+    later = timezone.now() + dt.timedelta(minutes=1)
+    monkeypatch.setattr(timezone, "now", lambda: later)
+    staff.post(
+        "/panel/entries/session/bal-w-zamku/",
+        _posted(first, syn_0_remove="on", title="Bal"),
+    )
+
+    response = staff.post(
+        "/panel/entries/session/bal-w-zamku/", _posted(second, syn_1_remove="on")
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.context["form"].non_field_errors() == [
+        (
+            "This entry changed after this form opened, so nothing was saved."
+            " Open the entry again and repeat your changes."
+        )
+    ]
+    entry.refresh_from_db()
+    assert entry.title == "Bal"
+    assert [link.platform for link in entry.syndication.all()] == ["B", "C"]
+    again = staff.post(
+        "/panel/entries/session/bal-w-zamku/", _posted(response, syn_1_remove="on")
+    )
+    assert again.status_code == HTTPStatus.OK
+    assert SyndicationLink.objects.filter(entry=entry).count() == len("BC")
 
 
 def test_a_published_entry_cannot_link_to_a_draft(staff):

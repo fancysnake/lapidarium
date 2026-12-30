@@ -20,7 +20,7 @@ from lapidarium.gates.web.django.forms import (
 )
 from lapidarium.gates.web.django.rendering import RootRequest, render_page
 from lapidarium.pacts.content import EntryStatus, NotFoundError
-from lapidarium.pacts.editing import EntryValidationError
+from lapidarium.pacts.editing import EntryChangedError, EntryValidationError
 from lapidarium.pacts.media import (
     FolderNotEmptyError,
     FolderPathTakenError,
@@ -89,9 +89,22 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
     form = EntryForm(request.POST or None, page=page)
     if form.is_valid():
         try:
-            saved = services.content.editor.save(type_key, slug, data=form.to_data())
+            saved = services.content.editor.save(
+                type_key,
+                slug,
+                data=form.to_data(),
+                version=form.cleaned_data["version"],
+            )
         except NotFoundError as exc:
             raise Http404 from exc
+        except EntryChangedError:
+            form.add_error(
+                None,
+                _(
+                    "This entry changed after this form opened, so nothing was"
+                    " saved. Open the entry again and repeat your changes."
+                ),
+            )
         except EntryValidationError as exc:
             form.place_errors(exc.errors)
         else:

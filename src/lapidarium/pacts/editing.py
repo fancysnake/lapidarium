@@ -54,6 +54,10 @@ class EntryValidationError(Exception):
         self.errors = {key: list(msgs) for key, msgs in errors.items()}
 
 
+class EntryChangedError(Exception):
+    """A save from a form that opened before the entry last changed."""
+
+
 class EntryFormDTO(BaseModel):
     """What the form of one entry offers.
 
@@ -65,6 +69,8 @@ class EntryFormDTO(BaseModel):
     `recommended` what a list, a card or another page uses when it is there.
     A name is a key of `EntryEditData`, `metadata.<field key>`,
     `parts.<kind>` or `relations.<role>`.
+
+    `version` changes with every save of the entry; a new entry has a blank one.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -77,6 +83,7 @@ class EntryFormDTO(BaseModel):
     required: frozenset[str]
     recommended: frozenset[str]
     targets: dict[str, tuple[EntryRefDTO, ...]]
+    version: str
 
 
 class EntryRowDTO(BaseModel):

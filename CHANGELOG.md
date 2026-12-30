@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format follows
 - The panel's type settings show the colour the type gets in the theme's dark
   scheme, or say that the theme has none.
 
+### Fixed
+
+- The panel's entry form refuses a save when the entry changed after the form
+  opened. Before, such a save could remove a link, a part or a syndication
+  link nobody chose, and put old values back.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

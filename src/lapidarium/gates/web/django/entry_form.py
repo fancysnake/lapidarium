@@ -408,6 +408,9 @@ class EntryForm(forms.Form):
             ),
         )
         self._page = page
+        self.fields["version"] = forms.CharField(
+            initial=page.version, required=False, widget=forms.HiddenInput()
+        )
         self._stored_parts = entry.parts if entry else ()
         self._stored_links = entry.relations if entry else ()
         self._stored_syndication = entry.syndication if entry else ()

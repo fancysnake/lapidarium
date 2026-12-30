@@ -25,6 +25,7 @@ from lapidarium.pacts.editing import (
     METADATA_NAMES,
     PART_NAMES,
     DeskDTO,
+    EntryChangedError,
     EntryEditData,
     EntryFormDTO,
     EntryListDTO,
@@ -201,6 +202,10 @@ def _title(entry: EntryDTO) -> str:
     return entry.title
 
 
+def _version(entry: EntryDTO) -> str:
+    return entry.updated_at.isoformat()
+
+
 def _free_slug(title: str, taken: set[str]) -> str:
     """Return a slug made from `title` that is not in `taken`; blank if none can be."""
     if not (base := label_key(title).replace("_", "-")):
@@ -278,11 +283,17 @@ class EntryEditorService(EntryEditorServiceProtocol):
                 role: tuple(e.ref for e in sorted(found, key=_title))
                 for role, found in targets.items()
             },
+            version=_version(entry) if entry else "",
         )
 
     @override
-    def save(self, type_key: str, slug: str, *, data: EntryEditData) -> str:
+    def save(
+        self, type_key: str, slug: str, *, data: EntryEditData, version: str
+    ) -> str:
         types, entries = self._load(type_key, slug)
+        # shortcut: two saves in the same instant both pass, lock the row if seen
+        if slug and version != _version(entries[type_key, slug]):
+            raise EntryChangedError(slug)
         entry_type = types[type_key]
         errors: _Errors = defaultdict(list)
         new_slug = self._slug(
