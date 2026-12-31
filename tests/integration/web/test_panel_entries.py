@@ -16,6 +16,7 @@ from lapidarium.links.db.django.models import (
 )
 from lapidarium.mills.editing import EntryEditorService
 from lapidarium.pacts.content import NotFoundError
+from lapidarium.pacts.editing import EntryChangedError
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media_root")]
 
@@ -119,6 +120,20 @@ def test_saving_an_entry_deleted_meanwhile_is_not_found(staff, monkeypatch):
         raise NotFoundError(msg)
 
     monkeypatch.setattr(EntryEditorService, "save", gone)
+    page = staff.get("/panel/entries/session/bal-w-zamku/")
+
+    response = staff.post("/panel/entries/session/bal-w-zamku/", _posted(page))
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_a_refused_save_of_an_entry_deleted_meanwhile_is_not_found(staff, monkeypatch):
+    def changed_then_deleted(*_args, **_kwargs):
+        Entry.objects.filter(slug="bal-w-zamku").delete()
+        msg = "session/bal-w-zamku"
+        raise EntryChangedError(msg)
+
+    monkeypatch.setattr(EntryEditorService, "save", changed_then_deleted)
     page = staff.get("/panel/entries/session/bal-w-zamku/")
 
     response = staff.post("/panel/entries/session/bal-w-zamku/", _posted(page))
@@ -500,10 +515,12 @@ def test_a_form_opened_before_another_save_is_refused(staff):
     )
 
     response = staff.post(
-        "/panel/entries/session/bal-w-zamku/", _posted(second, syn_1_remove="on")
+        "/panel/entries/session/bal-w-zamku/?saved=1",
+        _posted(second, syn_1_remove="on"),
     )
 
     assert response.status_code == HTTPStatus.OK
+    assert "The entry is saved." not in response.text
     assert response.context["form"].non_field_errors() == [
         (
             "This entry changed after this form opened, so nothing was saved."

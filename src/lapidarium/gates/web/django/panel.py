@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from django.http import HttpResponse
 
     from lapidarium.pacts.content import EntryTypeDTO
+    from lapidarium.pacts.editing import EntryFormDTO
     from lapidarium.pacts.purposes import FieldUseDTO, TypeChangeData, TypeChangeDTO
 
 
@@ -79,13 +80,17 @@ def panel_entries(request: RootRequest) -> HttpResponse:
     return render_page(request, "lapidarium/pages/panel_entries.html", entries=entries)
 
 
+def _form_page(request: RootRequest, type_key: str, *, slug: str) -> EntryFormDTO:
+    try:
+        return request.services.content.editor.form(type_key, slug)
+    except NotFoundError as exc:
+        raise Http404 from exc
+
+
 def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpResponse:
     """Show the form of an entry; a valid post saves it and opens the saved entry."""
     services = request.services
-    try:
-        page = services.content.editor.form(type_key, slug)
-    except NotFoundError as exc:
-        raise Http404 from exc
+    page = _form_page(request, type_key, slug=slug)
     form = EntryForm(request.POST or None, page=page)
     if form.is_valid():
         try:
@@ -98,7 +103,7 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
         except NotFoundError as exc:
             raise Http404 from exc
         except EntryChangedError:
-            page = services.content.editor.form(type_key, slug)
+            page = _form_page(request, type_key, slug=slug)
             form = EntryForm(None, page=page)
             form.cleaned_data = {}  # add_error reads it; an unbound form has none
             form.add_error(
@@ -126,7 +131,7 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
         form=form,
         sections=form.sections(),
         todo=form.todo(),
-        saved=not form.is_bound and "saved" in request.GET,
+        saved=request.method == "GET" and "saved" in request.GET,
     )
 
 
