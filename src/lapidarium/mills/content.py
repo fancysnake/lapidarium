@@ -533,6 +533,9 @@ class ContentImportService(ContentImportServiceProtocol):
             entry_type.role, entry, complete=complete
         )
         messages.extend(f"{k}: {m}" for k, m in builtins.items())
+        messages.extend(
+            f"Tag {tag!r} contains a comma." for tag in entry["tags"] if "," in tag
+        )
         if entry["cover"] and entry["cover"] not in assets:
             messages.append(f"Cover {entry['cover']!r} is not among the assets.")
         for part in entry["parts"]:

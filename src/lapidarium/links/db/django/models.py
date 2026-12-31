@@ -218,6 +218,13 @@ class Tag(models.Model):
         ordering: ClassVar = ["name"]
         verbose_name = _("tag")
         verbose_name_plural = _("tags")
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=~Q(name__contains=","),
+                name="tag_name_without_comma",
+                violation_error_message=_("A tag name cannot contain a comma."),
+            )
+        ]
 
     def __str__(self) -> str:
         return str(self.name)

@@ -524,6 +524,23 @@ def test_import_rejects_entries_of_unknown_types(repos):
     repos.transaction.atomic.assert_not_called()
 
 
+def test_import_refuses_commas_in_individual_tag_names(repos):
+    repos.store.read.return_value = _bundle(
+        entries=[entry_data(tags=["jazz", "rock, roll", "soul, funk"])]
+    )
+
+    with pytest.raises(BundleValidationError) as caught:
+        _import_service(repos).import_from(ROOT)
+
+    assert caught.value.errors == {
+        "content/session/moose.md": [
+            "Tag 'rock, roll' contains a comma.",
+            "Tag 'soul, funk' contains a comma.",
+        ]
+    }
+    repos.transaction.atomic.assert_not_called()
+
+
 def test_import_reports_every_problem_by_file(repos):
     session = type_data(
         colour="#999999",

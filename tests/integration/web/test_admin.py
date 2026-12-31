@@ -5,7 +5,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from lapidarium.links.db.django.models import Maintenance, Profile
+from lapidarium.links.db.django.models import Maintenance, Profile, Tag
+from tests.factories import admin_errors
 
 MAINTENANCE = "/admin/lapidarium_db/maintenance/"
 
@@ -36,6 +37,16 @@ def test_profile_is_a_singleton(admin):
     assert response.status_code == HTTPStatus.FORBIDDEN
     Profile.objects.all().delete()
     assert admin.get("/admin/lapidarium_db/profile/add/").status_code == HTTPStatus.OK
+
+
+def test_tag_admin_refuses_a_comma_in_a_name(admin):
+    response = admin.post("/admin/lapidarium_db/tag/add/", {"name": "rock, roll"})
+
+    assert response.status_code == HTTPStatus.OK
+    assert admin_errors(response)[0] == {
+        "__all__": ["A tag name cannot contain a comma."]
+    }
+    assert not Tag.objects.exists()
 
 
 def test_maintenance_is_a_singleton(admin):

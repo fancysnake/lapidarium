@@ -317,7 +317,7 @@ built-in fields, its own fields, and the parts it allows.
 | Featured | preferred by the featured door picks |
 | Hide from what's new | keeps the entry off the home feed and RSS |
 | Cover | an image for cards and the page header |
-| Tags | free tags, shared across types |
+| Tags | free tags, shared across types. Commas separate tags in the panel, so a name cannot contain one. |
 | External URL | the canonical page elsewhere, if there is one |
 | License | shown on the page |
 

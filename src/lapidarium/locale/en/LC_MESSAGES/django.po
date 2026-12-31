@@ -554,6 +554,9 @@ msgstr ""
 msgid "tags"
 msgstr ""
 
+msgid "A tag name cannot contain a comma."
+msgstr ""
+
 msgid "slug"
 msgstr ""
 
