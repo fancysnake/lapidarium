@@ -82,6 +82,8 @@ keys, in the order they are written:
 `created_at`, `updated_at`.
 
 - `status` defaults to `draft`; write `published` for the entry to appear.
+- `tags` is a list of names. A name cannot contain a comma, which separates
+  tags in the panel.
 - `metadata` holds the type's own fields, by key.
 - `parts` lists every part in order, each with `kind` and as needed `url`,
   `asset`, `caption` and `options`. A text part is just `- kind: text`; its

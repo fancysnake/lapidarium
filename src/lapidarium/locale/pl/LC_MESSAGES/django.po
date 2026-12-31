@@ -558,6 +558,9 @@ msgstr "tag"
 msgid "tags"
 msgstr "tagi"
 
+msgid "A tag name cannot contain a comma."
+msgstr "Nazwa tagu nie może zawierać przecinka."
+
 msgid "slug"
 msgstr "slug"
 
