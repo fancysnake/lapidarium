@@ -146,6 +146,8 @@ accepts a draft that lacks what its type requires.
   Media page first; the form then offers it for covers and parts.
 - Each save adds at most one link of each role to another entry, and one
   address of the same entry elsewhere.
+- A save is refused when the entry changed after the form opened, for example
+  in another tab. Open the entry again and repeat your changes.
 - **Delete this entry**, under the form, removes the entry, its parts and
   every link to it. The files stay in Media.
 

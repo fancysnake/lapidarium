@@ -183,11 +183,15 @@ class EntryEditorServiceProtocol(Protocol):
         Raises `NotFoundError` for an unknown type or entry.
         """
 
-    def save(self, type_key: str, slug: str, *, data: EntryEditData) -> str:
+    def save(
+        self, type_key: str, slug: str, *, data: EntryEditData, version: str
+    ) -> str:
         """Create the entry, or change the one at `slug`, and return its slug.
 
-        A blank `slug` creates. Raises `NotFoundError` for an unknown type or
-        entry, `EntryValidationError` when `data` breaks the content rules.
+        A blank `slug` creates. `version` is the one `form` gave for the entry.
+        Raises `NotFoundError` for an unknown type or entry, `EntryChangedError`
+        when the entry has another version now, `EntryValidationError` when
+        `data` breaks the content rules.
         """
 
     def delete(self, type_key: str, slug: str) -> None:

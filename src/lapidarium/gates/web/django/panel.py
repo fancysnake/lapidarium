@@ -20,7 +20,7 @@ from lapidarium.gates.web.django.forms import (
 )
 from lapidarium.gates.web.django.rendering import RootRequest, render_page
 from lapidarium.pacts.content import EntryStatus, NotFoundError
-from lapidarium.pacts.editing import EntryValidationError
+from lapidarium.pacts.editing import EntryChangedError, EntryValidationError
 from lapidarium.pacts.media import (
     FolderNotEmptyError,
     FolderPathTakenError,
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from django.http import HttpResponse
 
     from lapidarium.pacts.content import EntryTypeDTO
+    from lapidarium.pacts.editing import EntryFormDTO
     from lapidarium.pacts.purposes import FieldUseDTO, TypeChangeData, TypeChangeDTO
 
 
@@ -79,19 +80,39 @@ def panel_entries(request: RootRequest) -> HttpResponse:
     return render_page(request, "lapidarium/pages/panel_entries.html", entries=entries)
 
 
+def _form_page(request: RootRequest, type_key: str, *, slug: str) -> EntryFormDTO:
+    try:
+        return request.services.content.editor.form(type_key, slug)
+    except NotFoundError as exc:
+        raise Http404 from exc
+
+
 def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpResponse:
     """Show the form of an entry; a valid post saves it and opens the saved entry."""
     services = request.services
-    try:
-        page = services.content.editor.form(type_key, slug)
-    except NotFoundError as exc:
-        raise Http404 from exc
+    page = _form_page(request, type_key, slug=slug)
     form = EntryForm(request.POST or None, page=page)
     if form.is_valid():
         try:
-            saved = services.content.editor.save(type_key, slug, data=form.to_data())
+            saved = services.content.editor.save(
+                type_key,
+                slug,
+                data=form.to_data(),
+                version=form.cleaned_data["version"],
+            )
         except NotFoundError as exc:
             raise Http404 from exc
+        except EntryChangedError:
+            page = _form_page(request, type_key, slug=slug)
+            form = EntryForm(None, page=page)
+            form.cleaned_data = {}  # add_error reads it; an unbound form has none
+            form.add_error(
+                None,
+                _(
+                    "This entry changed after this form opened, so nothing was"
+                    " saved. Open the entry again and repeat your changes."
+                ),
+            )
         except EntryValidationError as exc:
             form.place_errors(exc.errors)
         else:
@@ -110,7 +131,7 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
         form=form,
         sections=form.sections(),
         todo=form.todo(),
-        saved=not form.is_bound and "saved" in request.GET,
+        saved=request.method == "GET" and "saved" in request.GET,
     )
 
 

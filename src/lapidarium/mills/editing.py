@@ -1,5 +1,6 @@
 """The entries as the content panel lists and edits them, drafts among them."""
 
+import hashlib
 from collections import defaultdict
 from typing import TYPE_CHECKING, override
 
@@ -25,6 +26,7 @@ from lapidarium.pacts.editing import (
     METADATA_NAMES,
     PART_NAMES,
     DeskDTO,
+    EntryChangedError,
     EntryEditData,
     EntryFormDTO,
     EntryListDTO,
@@ -201,6 +203,19 @@ def _title(entry: EntryDTO) -> str:
     return entry.title
 
 
+def _version(entry: EntryDTO) -> str:
+    """Return a hash of what the entry's form stands on.
+
+    Links count by role, type and slug: the titles, statuses and routes of the
+    linked entries belong to those entries, and the form does not stand on them.
+    """
+    own = entry.model_dump_json(exclude={"created_at", "updated_at", "relations"})
+    links = [
+        (link.role, link.target.type_key, link.target.slug) for link in entry.relations
+    ]
+    return hashlib.sha256(f"{own}{links}".encode()).hexdigest()
+
+
 def _free_slug(title: str, taken: set[str]) -> str:
     """Return a slug made from `title` that is not in `taken`; blank if none can be."""
     if not (base := label_key(title).replace("_", "-")):
@@ -278,11 +293,18 @@ class EntryEditorService(EntryEditorServiceProtocol):
                 role: tuple(e.ref for e in sorted(found, key=_title))
                 for role, found in targets.items()
             },
+            version=_version(entry) if entry else "",
         )
 
     @override
-    def save(self, type_key: str, slug: str, *, data: EntryEditData) -> str:
+    def save(
+        self, type_key: str, slug: str, *, data: EntryEditData, version: str
+    ) -> str:
         types, entries = self._load(type_key, slug)
+        # shortcut: two saves that overlap during validation both pass and the later
+        # one wins; lock the entry row before this check if that is ever seen
+        if slug and version != _version(entries[type_key, slug]):
+            raise EntryChangedError(slug)
         entry_type = types[type_key]
         errors: _Errors = defaultdict(list)
         new_slug = self._slug(

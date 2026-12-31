@@ -392,6 +392,7 @@ class EntryForm(forms.Form):
     hide_from_whats_new = forms.BooleanField(
         label=_("Keep it out of “What's new”"), required=False
     )
+    version = forms.CharField(required=False, widget=forms.HiddenInput())
 
     def __init__(self, data: QueryDict | None, *, page: EntryFormDTO) -> None:
         entry = page.entry
@@ -408,6 +409,7 @@ class EntryForm(forms.Form):
             ),
         )
         self._page = page
+        self.fields["version"].initial = page.version
         self._stored_parts = entry.parts if entry else ()
         self._stored_links = entry.relations if entry else ()
         self._stored_syndication = entry.syndication if entry else ()

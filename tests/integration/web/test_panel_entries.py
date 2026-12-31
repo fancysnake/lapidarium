@@ -16,6 +16,7 @@ from lapidarium.links.db.django.models import (
 )
 from lapidarium.mills.editing import EntryEditorService
 from lapidarium.pacts.content import NotFoundError
+from lapidarium.pacts.editing import EntryChangedError
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("media_root")]
 
@@ -119,6 +120,20 @@ def test_saving_an_entry_deleted_meanwhile_is_not_found(staff, monkeypatch):
         raise NotFoundError(msg)
 
     monkeypatch.setattr(EntryEditorService, "save", gone)
+    page = staff.get("/panel/entries/session/bal-w-zamku/")
+
+    response = staff.post("/panel/entries/session/bal-w-zamku/", _posted(page))
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_a_refused_save_of_an_entry_deleted_meanwhile_is_not_found(staff, monkeypatch):
+    def changed_then_deleted(*_args, **_kwargs):
+        Entry.objects.filter(slug="bal-w-zamku").delete()
+        msg = "session/bal-w-zamku"
+        raise EntryChangedError(msg)
+
+    monkeypatch.setattr(EntryEditorService, "save", changed_then_deleted)
     page = staff.get("/panel/entries/session/bal-w-zamku/")
 
     response = staff.post("/panel/entries/session/bal-w-zamku/", _posted(page))
@@ -484,6 +499,56 @@ def test_links_are_added_and_removed(staff):
 
     assert response.status_code == HTTPStatus.FOUND
     assert not links.all().exists()
+
+
+def test_a_form_opened_before_another_save_is_refused(staff):
+    entry = Entry.objects.get(slug="bal-w-zamku")
+    for name in "ABC":
+        SyndicationLink.objects.create(
+            entry=entry, platform=name, url=f"https://x.example/{name}"
+        )
+    first = staff.get("/panel/entries/session/bal-w-zamku/")
+    second = staff.get("/panel/entries/session/bal-w-zamku/")
+    staff.post(
+        "/panel/entries/session/bal-w-zamku/",
+        _posted(first, syn_0_remove="on", title="Bal"),
+    )
+
+    response = staff.post(
+        "/panel/entries/session/bal-w-zamku/?saved=1",
+        _posted(second, syn_1_remove="on"),
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert "The entry is saved." not in response.text
+    assert response.context["form"].non_field_errors() == [
+        (
+            "This entry changed after this form opened, so nothing was saved."
+            " Open the entry again and repeat your changes."
+        )
+    ]
+    entry.refresh_from_db()
+    assert entry.title == "Bal"
+    assert [link.platform for link in entry.syndication.all()] == ["B", "C"]
+    assert not response.context["form"].is_bound
+    assert response.context["form"]["title"].value() == "Bal"
+
+
+def test_a_form_opened_before_a_linked_entry_was_deleted_is_refused(staff):
+    entry = Entry.objects.get(slug="bal-w-zamku")
+    targets = list(Entry.objects.exclude(pk=entry.pk)[:3])
+    Relation.objects.filter(from_entry=entry).delete()
+    for target in targets:
+        Relation.objects.create(from_entry=entry, to_entry=target, role="related")
+    stale = staff.get("/panel/entries/session/bal-w-zamku/")
+    targets[0].delete()
+
+    response = staff.post(
+        "/panel/entries/session/bal-w-zamku/", _posted(stale, unlink_1="on")
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    assert entry.relations.count() == len(targets) - 1
 
 
 def test_a_published_entry_cannot_link_to_a_draft(staff):
