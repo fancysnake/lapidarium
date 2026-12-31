@@ -1,5 +1,6 @@
 """The entries as the content panel lists and edits them, drafts among them."""
 
+import hashlib
 from collections import defaultdict
 from typing import TYPE_CHECKING, override
 
@@ -203,7 +204,16 @@ def _title(entry: EntryDTO) -> str:
 
 
 def _version(entry: EntryDTO) -> str:
-    return entry.updated_at.isoformat()
+    """Return a hash of what the entry's form stands on.
+
+    Links count by role, type and slug: the titles, statuses and routes of the
+    linked entries belong to those entries, and the form does not stand on them.
+    """
+    own = entry.model_dump_json(exclude={"created_at", "updated_at", "relations"})
+    links = [
+        (link.role, link.target.type_key, link.target.slug) for link in entry.relations
+    ]
+    return hashlib.sha256(f"{own}{links}".encode()).hexdigest()
 
 
 def _free_slug(title: str, taken: set[str]) -> str:
@@ -291,7 +301,8 @@ class EntryEditorService(EntryEditorServiceProtocol):
         self, type_key: str, slug: str, *, data: EntryEditData, version: str
     ) -> str:
         types, entries = self._load(type_key, slug)
-        # shortcut: two saves in the same instant both pass, lock the row if seen
+        # shortcut: two saves that overlap during validation both pass and the later
+        # one wins; lock the entry row before this check if that is ever seen
         if slug and version != _version(entries[type_key, slug]):
             raise EntryChangedError(slug)
         entry_type = types[type_key]

@@ -98,6 +98,9 @@ def _entry_page(request: RootRequest, type_key: str, *, slug: str) -> HttpRespon
         except NotFoundError as exc:
             raise Http404 from exc
         except EntryChangedError:
+            page = services.content.editor.form(type_key, slug)
+            form = EntryForm(None, page=page)
+            form.cleaned_data = {}  # add_error reads it; an unbound form has none
             form.add_error(
                 None,
                 _(

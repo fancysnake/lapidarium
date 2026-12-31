@@ -70,7 +70,8 @@ class EntryFormDTO(BaseModel):
     A name is a key of `EntryEditData`, `metadata.<field key>`,
     `parts.<kind>` or `relations.<role>`.
 
-    `version` changes with every save of the entry; a new entry has a blank one.
+    `version` changes when what the form stands on changes: the entry's own
+    fields, parts, links and syndication links. A new entry has a blank one.
     """
 
     model_config = ConfigDict(frozen=True)

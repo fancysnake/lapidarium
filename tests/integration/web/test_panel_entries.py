@@ -1,13 +1,11 @@
 """The content panel adds, changes and deletes entries with its own form."""
 
-import datetime as dt
 import re
 from http import HTTPStatus
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.utils import timezone
 
 from lapidarium.links.db.django.models import (
     Entry,
@@ -488,7 +486,7 @@ def test_links_are_added_and_removed(staff):
     assert not links.all().exists()
 
 
-def test_a_form_opened_before_another_save_is_refused(staff, monkeypatch):
+def test_a_form_opened_before_another_save_is_refused(staff):
     entry = Entry.objects.get(slug="bal-w-zamku")
     for name in "ABC":
         SyndicationLink.objects.create(
@@ -496,8 +494,6 @@ def test_a_form_opened_before_another_save_is_refused(staff, monkeypatch):
         )
     first = staff.get("/panel/entries/session/bal-w-zamku/")
     second = staff.get("/panel/entries/session/bal-w-zamku/")
-    later = timezone.now() + dt.timedelta(minutes=1)
-    monkeypatch.setattr(timezone, "now", lambda: later)
     staff.post(
         "/panel/entries/session/bal-w-zamku/",
         _posted(first, syn_0_remove="on", title="Bal"),
@@ -517,11 +513,25 @@ def test_a_form_opened_before_another_save_is_refused(staff, monkeypatch):
     entry.refresh_from_db()
     assert entry.title == "Bal"
     assert [link.platform for link in entry.syndication.all()] == ["B", "C"]
-    again = staff.post(
-        "/panel/entries/session/bal-w-zamku/", _posted(response, syn_1_remove="on")
+    assert not response.context["form"].is_bound
+    assert response.context["form"]["title"].value() == "Bal"
+
+
+def test_a_form_opened_before_a_linked_entry_was_deleted_is_refused(staff):
+    entry = Entry.objects.get(slug="bal-w-zamku")
+    targets = list(Entry.objects.exclude(pk=entry.pk)[:3])
+    Relation.objects.filter(from_entry=entry).delete()
+    for target in targets:
+        Relation.objects.create(from_entry=entry, to_entry=target, role="related")
+    stale = staff.get("/panel/entries/session/bal-w-zamku/")
+    targets[0].delete()
+
+    response = staff.post(
+        "/panel/entries/session/bal-w-zamku/", _posted(stale, unlink_1="on")
     )
-    assert again.status_code == HTTPStatus.OK
-    assert SyndicationLink.objects.filter(entry=entry).count() == len("BC")
+
+    assert response.status_code == HTTPStatus.OK
+    assert entry.relations.count() == len(targets) - 1
 
 
 def test_a_published_entry_cannot_link_to_a_draft(staff):
